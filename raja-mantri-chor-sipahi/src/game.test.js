@@ -47,8 +47,6 @@ function reachFivePlayerGuessPhase(guessPlayerId) {
   state = gameReducer(state, { type: 'FINISH_SHUFFLE' })
   state = gameReducer(state, { type: 'REVEAL_KING' })
   state = gameReducer(state, { type: 'ADVANCE_REVEAL' })
-  state = gameReducer(state, { type: 'REVEAL_RANI' })
-  state = gameReducer(state, { type: 'ADVANCE_REVEAL' })
   state = gameReducer(state, { type: 'REVEAL_SIPAHI' })
   state = gameReducer(state, { type: 'ADVANCE_REVEAL' })
   state = gameReducer(state, { type: 'BEGIN_INVESTIGATION' })
@@ -70,7 +68,7 @@ test('deals the Rani role only in five-player games', () => {
   const roles = dealRoles(players, () => 0)
   assert.equal(Object.keys(roles).length, 5)
   assert.equal(new Set(Object.values(roles)).size, 5)
-  assert.deepEqual(new Set(Object.keys(roles)), new Set(Object.values(ROLE)))
+  assert.deepEqual(new Set(Object.keys(roles)), new Set([ROLE.RAJA, ROLE.RANI, ROLE.MANTRI, ROLE.CHOR, ROLE.SIPAHI]))
 })
 
 test('arranges five seats symmetrically and keeps the four-player layout', () => {
@@ -119,7 +117,7 @@ test('keeps Mantri and Chor hidden while Raja and Sipahi reveal in four-player m
   assert.equal(gameReducer(state, { type: 'GUESS', playerId: 'you' }), state)
 })
 
-test('five-player reveal sequence calls Rani before Sipahi', () => {
+test('five-player reveal sequence keeps Rani hidden with three suspects', () => {
   const fivePlayerDefs = [...createGame().players, { ...createGame().players[0], id: 'neel', human: false }]
   const roles = {
     [ROLE.RAJA]: 'you',
@@ -134,17 +132,44 @@ test('five-player reveal sequence calls Rani before Sipahi', () => {
   state = gameReducer(state, { type: 'PEEK_PRIVATE', playerId: 'you' })
   state = gameReducer(state, { type: 'REVEAL_KING' })
   state = gameReducer(state, { type: 'ADVANCE_REVEAL' })
-  assert.equal(state.phase, 'reveal-rani')
-  state = gameReducer(state, { type: 'REVEAL_RANI' })
-  assert.equal(state.phase, 'rani-revealed')
-  state = gameReducer(state, { type: 'ADVANCE_REVEAL' })
   assert.equal(state.phase, 'reveal-sipahi')
   state = gameReducer(state, { type: 'REVEAL_SIPAHI' })
   state = gameReducer(state, { type: 'ADVANCE_REVEAL' })
   assert.equal(state.phase, 'chant')
-  assert.deepEqual(new Set(state.revealedPlayers), new Set(['you', 'mira', 'neel']))
+  assert.deepEqual(new Set(state.revealedPlayers), new Set(['you', 'neel']))
+  assert.equal(getRoleForPlayer(state, 'mira'), null)
+  assert.deepEqual(new Set(state.suspectPlayerIds), new Set(['mira', 'kabir', 'asha']))
   assert.equal(getRoleForPlayer(state, 'kabir'), null)
   assert.equal(getRoleForPlayer(state, 'asha'), null)
+})
+
+test('six-player mode supports four suspects and awards correct and false accusation scores', () => {
+  const players = Array.from({ length: 6 }, (_, index) => ({
+    id: `p${index}`, name: `Player ${index}`, human: false, color: '#123456',
+  }))
+  const roles = {
+    [ROLE.RAJA]: 'p0', [ROLE.RANI]: 'p1', [ROLE.MANTRI]: 'p2',
+    [ROLE.SENAPATI]: 'p3', [ROLE.SIPAHI]: 'p4', [ROLE.CHOR]: 'p5',
+  }
+  assert.deepEqual(new Set(Object.keys(dealRoles(players, () => 0))), new Set(Object.values(ROLE)))
+  let state = gameReducer(createGame(players), { type: 'START_ROUND', roles })
+  for (const action of ['FINISH_SHUFFLE', 'REVEAL_KING', 'ADVANCE_REVEAL', 'REVEAL_SIPAHI', 'ADVANCE_REVEAL', 'BEGIN_INVESTIGATION']) {
+    state = gameReducer(state, { type: action })
+  }
+  assert.deepEqual(state.revealedPlayers, ['p0', 'p4'])
+  assert.deepEqual(state.suspectPlayerIds, ['p1', 'p2', 'p3', 'p5'])
+  for (const [value, expected] of [[0, 'p5'], [0.61, 'p1'], [0.75, 'p2'], [0.99, 'p3']]) {
+    assert.equal(chooseBotGuess(state, () => value), expected)
+  }
+  for (const accused of state.suspectPlayerIds) {
+    let result = gameReducer(state, { type: 'GUESS', playerId: accused })
+    assert.equal(result.phase, 'reveal-accused')
+    result = gameReducer(result, { type: 'ADVANCE_REVEAL' })
+    result = gameReducer(result, { type: 'ADVANCE_REVEAL' })
+    assert.deepEqual(result.players.map(({ score }) => score), accused === 'p5'
+      ? [1000, 900, 800, 600, 500, 0] : [1000, 900, 800, 600, 0, 500])
+  }
+  assert.equal(gameReducer(state, { type: 'GUESS', playerId: 'p0' }), state)
 })
 
 test('local players must privately pass through each chit before public roles are revealed', () => {
@@ -231,6 +256,9 @@ test('five-player scoring preserves Rani and Mantri points and transfers Sipahi 
     Object.fromEntries(wrong.players.map(({ id, score }) => [id, score])),
     { you: 1000, mira: 900, kabir: 800, asha: 500, neel: 0 },
   )
+  const accusedRani = reachFivePlayerGuessPhase('mira')
+  assert.equal(accusedRani.guessWasCorrect, false)
+  assert.equal(accusedRani.players.find(({ id }) => id === 'mira').score, 900)
   assert.deepEqual(
     Object.fromEntries(wrong.players.map(({ id, roundPoints }) => [id, roundPoints])),
     { you: 1000, mira: 900, kabir: 800, asha: 500, neel: 0 },

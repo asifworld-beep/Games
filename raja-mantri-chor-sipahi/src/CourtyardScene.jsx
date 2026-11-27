@@ -9,11 +9,14 @@ import NatureWorld from './components/NatureWorld.jsx'
 import { THEMES } from './config/themes.js'
 import { getDealerIndex, getTossPose } from './chitAnimation.js'
 import { getNameplatePosition } from './seatLayout.js'
+import { SIX_PLAYER_SEATS, SIX_PLAYER_CHITS } from './seatGeometry.js'
+import { getInvestigationBeamTargets } from './investigationBeam.js'
 
 const ROLE_COLORS = {
   raja: '#d8b970',
   rani: '#d99b9d',
   mantri: '#86a58c',
+  senapati: '#7fa1ac',
   chor: '#cf8063',
   sipahi: '#8e88ba',
 }
@@ -38,6 +41,10 @@ const SEAT_POSES = {
   southeast: CAMERA_POSES.southeast,
   southwest: CAMERA_POSES.southwest,
   northwest: CAMERA_POSES.northwest,
+  'hex-northeast': CAMERA_POSES.northeast,
+  'hex-southeast': CAMERA_POSES.southeast,
+  'hex-southwest': CAMERA_POSES.southwest,
+  'hex-northwest': CAMERA_POSES.northwest,
 }
 const SEAT_POSITIONS = {
   south: [0, 0, 2.7],
@@ -48,6 +55,7 @@ const SEAT_POSITIONS = {
   southeast: [1.85, 0, 2.55],
   southwest: [-1.85, 0, 2.55],
   northwest: [-2.99, 0, -0.97],
+  ...SIX_PLAYER_SEATS,
 }
 const CHIT_POSES = {
   south: { position: [0, 0.84, 1.22], yaw: 0 },
@@ -58,6 +66,7 @@ const CHIT_POSES = {
   southeast: { position: [0.72, 0.84, 0.98], yaw: -Math.PI * 0.3 },
   southwest: { position: [-0.72, 0.84, 0.98], yaw: Math.PI * 0.3 },
   northwest: { position: [-1.17, 0.84, -0.38], yaw: Math.PI * 0.7 },
+  ...SIX_PLAYER_CHITS,
 }
 const UP = new Vector3(0, 1, 0)
 
@@ -205,7 +214,7 @@ function CameraTransition({ phase, focusSeat, homeSeat, playerCount, resetKey })
     }
     const narrowArena = aspect < 0.8
     const wideArena = aspect > 2.4
-    const distanceScale = (playerCount === 5 ? 1.08 : 1)
+    const distanceScale = (playerCount >= 5 ? 1.08 : 1)
       * (narrowArena ? Math.max(1.08, 0.82 / aspect) : 1)
       * (wideArena ? 0.85 : 1)
     position.sub(target).multiplyScalar(distanceScale).clampLength(6, 14.5).add(target)
@@ -274,7 +283,7 @@ function SeatAnchorProjector({ players, seatAnchorRefs, nameplateRefs }) {
   return null
 }
 
-function InspectBeam({ from, to, sweepTo }) {
+function InspectBeam({ from, to, sweepTo, sweepTargets }) {
   const beam = useRef(null)
   const start = useMemo(() => new Vector3(), [])
   const end = useMemo(() => new Vector3(), [])
@@ -288,7 +297,13 @@ function InspectBeam({ from, to, sweepTo }) {
     if (startedAt.current === null) startedAt.current = clock.elapsedTime
     start.set(from[0], from[1], from[2])
     end.set(to[0], to[1], to[2])
-    if (sweepTo) {
+    if (sweepTargets?.length > 1) {
+      const progress = (clock.elapsedTime - startedAt.current) / 1.75
+      const current = Math.floor(progress) % sweepTargets.length
+      const next = (current + 1) % sweepTargets.length
+      const mix = (1 - Math.cos((progress % 1) * Math.PI)) / 2
+      end.set(...sweepTargets[current]).lerp(sweepEnd.set(...sweepTargets[next]), mix)
+    } else if (sweepTo) {
       const progress = clock.elapsedTime - startedAt.current
       const sweep = (1 - Math.cos(progress * Math.PI * 2 / 3.5)) / 2
       end.lerp(sweepEnd.set(...sweepTo), sweep)
@@ -554,15 +569,14 @@ export default function CourtyardScene({
   const nameplateRefs = useRef(new Map())
   const rajaPlayer = players.find(({ id }) => rolesByPlayer[id] === 'raja')
   const sipahiPlayer = players.find(({ id }) => rolesByPlayer[id] === 'sipahi')
-  const hoveredPlayer = players.find(({ id }) => id === hoveredPlayerId)
-  const targetedPlayer = players.find(({ id }) => id === targetedPlayerId)
-  const botCandidates = suspectPlayerIds.map((id) => players.find((player) => player.id === id)).filter(Boolean)
-  const botThinking = phase === 'guess' && sipahiPlayer && !sipahiPlayer.human && botCandidates.length === 2
+  const investigationTargets = getInvestigationBeamTargets(phase, suspectPlayerIds, hoveredPlayerId, targetedPlayerId)
+    .map((id) => players.find((player) => player.id === id))
+    .filter((player) => player && SEAT_POSITIONS[player.seat])
   const rajaPosition = rajaPlayer ? SEAT_POSITIONS[rajaPlayer.seat] : null
   const outcomePhase = ['reveal-accused', 'reveal-remaining', 'result'].includes(phase)
   const steal = outcomePhase && !guessWasCorrect
   const chorPlayer = players.find(({ id }) => rolesByPlayer[id] === 'chor')
-    ?? (steal ? players.find(({ id }) => suspectPlayerIds.includes(id) && id !== guessedPlayerId) : null)
+    ?? null
   const sipahiPosition = sipahiPlayer ? SEAT_POSITIONS[sipahiPlayer.seat] : null
   const chorPosition = chorPlayer ? SEAT_POSITIONS[chorPlayer.seat] : null
   const coinStart = sipahiPosition
@@ -651,17 +665,11 @@ export default function CourtyardScene({
           />
         )
       })}
-      {phase === 'guess' && sipahiPosition && (hoveredPlayer || targetedPlayer) && (
+      {sipahiPosition && investigationTargets.length > 0 && (
         <InspectBeam
           from={[sipahiPosition[0], 1.65, sipahiPosition[2]]}
-          to={[SEAT_POSITIONS[(hoveredPlayer || targetedPlayer).seat][0], 1.2, SEAT_POSITIONS[(hoveredPlayer || targetedPlayer).seat][2]]}
-        />
-      )}
-      {botThinking && sipahiPosition && (
-        <InspectBeam
-          from={[sipahiPosition[0], 1.65, sipahiPosition[2]]}
-          to={[SEAT_POSITIONS[botCandidates[0].seat][0], 1.2, SEAT_POSITIONS[botCandidates[0].seat][2]]}
-          sweepTo={[SEAT_POSITIONS[botCandidates[1].seat][0], 1.2, SEAT_POSITIONS[botCandidates[1].seat][2]]}
+          to={[SEAT_POSITIONS[investigationTargets[0].seat][0], 1.2, SEAT_POSITIONS[investigationTargets[0].seat][2]]}
+          sweepTargets={investigationTargets.map(({ seat }) => [SEAT_POSITIONS[seat][0], 1.2, SEAT_POSITIONS[seat][2]])}
         />
       )}
       {phase === 'reveal-accused' && sipahiPosition && players.find(({ id }) => id === guessedPlayerId) && (

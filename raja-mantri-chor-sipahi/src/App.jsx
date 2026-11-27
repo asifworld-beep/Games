@@ -33,6 +33,7 @@ import ChatDrawer from './components/ChatDrawer.jsx'
 import { createChatId, createChatRecord } from './chat/chatUtils.js'
 import { getChatCopy } from './i18n/chatTranslations.js'
 import { getDirection, translate, translateRole } from './i18n/translations.js'
+import { ROYAL_CALLS } from './i18n/royalCalls.js'
 import { MultiplayerManager } from './network/multiplayerManager.js'
 import { useGameStore } from './store/useGameStore.js'
 import { SoundEngine } from './soundEngine.js'
@@ -141,7 +142,7 @@ function ActionMessage({ game, currentPlayerId, onStart, onReveal, onSelect, onG
     : `${accusedPlayer?.name} ${t('wasAccused')}`
   const scoreRows = game.phase === 'result' && (
     <div className="round-scores" aria-label="Round scores">
-      {game.players.map((player) => <span key={player.id}>{player.name}: +{player.roundPoints ?? 0}</span>)}
+      {game.players.map((player) => <span className="round-score" key={player.id} title={player.name}><span className="round-score-name">{player.name}</span>: +{player.roundPoints ?? 0}</span>)}
     </div>
   )
   const roundScores = game.chatOpen && scoreRows
@@ -199,7 +200,7 @@ function ActionMessage({ game, currentPlayerId, onStart, onReveal, onSelect, onG
         <h3>{isHumanKing ? (localPrivacy ? t('privateChitReady') : `${t('youAre')} ${translateRole(game.language, ROLE.RAJA)}.`) : t('kingLifting')}</h3>
         <p>{isHumanKing ? t('revealToCall') : t('courtWaitsKing')}</p>
         {isHumanKing && <button className="primary-button" type="button" onClick={onReveal}>{localPrivacy ? t('hideAndPass') : t('reveal')} <Crown size={15} /></button>}
-        {kingId && <div className="royal-callout">{game.playerCount === 5 ? '“Meri Rani Kaun?”' : t('kingCallout')}</div>}
+        {kingId && <div className="royal-callout">{t('kingCallout')}</div>}
       </div>
     )
   }
@@ -221,9 +222,9 @@ function ActionMessage({ game, currentPlayerId, onStart, onReveal, onSelect, onG
       <div className="action-card">
         <p className="eyebrow">{t('royalCall')}</p>
         <h3>{isHumanSipahi ? (localPrivacy ? t('privateChitReady') : `${t('youAre')} ${translateRole(game.language, ROLE.SIPAHI)}.`) : t('sipahiStepForward')}</h3>
-        <p>{isHumanSipahi ? t('revealThenInvestigate') : t('courtWaitsSipahi')}</p>
+        <p>{isHumanSipahi ? t(game.playerCount === 4 ? 'revealThenInvestigate' : 'guessStatus') : t('courtWaitsSipahi')}</p>
         {isHumanSipahi && <button className="primary-button" type="button" onClick={onReveal}>{localPrivacy ? t('hideAndPass') : t('reveal')} <ArrowUpRight size={15} /></button>}
-        {sipahiId && <div className="royal-callout">{t(game.playerCount === 5 ? 'sipahiCallout5' : 'sipahiCallout4')}</div>}
+        {sipahiId && <div className="royal-callout">{t('sipahiCallout4')}</div>}
       </div>
     )
   }
@@ -233,15 +234,15 @@ function ActionMessage({ game, currentPlayerId, onStart, onReveal, onSelect, onG
       <div className="action-card chant-card">
         <p className="eyebrow">{t('royalCall')}</p>
         <h3>{(CHANTS[game.language] ?? CHANTS.en)[1]}</h3>
-        <p>{t('chantPrompt')}</p>
+        <p>{t(game.playerCount === 4 ? 'chantPrompt' : 'chantStatus')}</p>
       </div>
     )
   }
 
   if (['king-revealed', 'rani-revealed', 'sipahi-revealed', 'reveal-accused', 'reveal-remaining'].includes(game.phase)) {
-    const text = game.phase === 'king-revealed' ? (game.playerCount === 5 ? '“Meri Rani Kaun?”' : t('kingCallout'))
+    const text = game.phase === 'king-revealed' ? t('kingCallout')
       : game.phase === 'rani-revealed' ? t('raniCallout')
-        : game.phase === 'sipahi-revealed' ? t(game.playerCount === 5 ? 'sipahiCallout5' : 'sipahiCallout4')
+        : game.phase === 'sipahi-revealed' ? t('sipahiCallout4')
           : accusation
     return <div className="action-card"><p className="eyebrow">{t('royalCall')}</p><h3>{text}</h3></div>
   }
@@ -252,7 +253,7 @@ function ActionMessage({ game, currentPlayerId, onStart, onReveal, onSelect, onG
         <div className="action-card guess-card">
           <p className="eyebrow">{t('turn')}</p>
           <h3>{t('whoIsChor')}</h3>
-          <p>{t('guessPrompt')}</p>
+          <p>{t(game.playerCount === 4 ? 'guessPrompt' : 'guessStatus')}</p>
           <div className="guess-options">
             {candidates.map((player) => (
               <button type="button" className={`guess-option${game.targetedPlayerId === player.id ? ' selected' : ''}`} key={player.id} aria-pressed={game.targetedPlayerId === player.id} onClick={() => onSelect(player.id)}>
@@ -338,6 +339,7 @@ function App() {
   const [scoreboardOpen, setScoreboardOpen] = useState(false)
   const [readyFontKey, setReadyFontKey] = useState(null)
   const [audioUnavailable, setAudioUnavailable] = useState(false)
+  const [speechUnavailable, setSpeechUnavailable] = useState(false)
   const [roomInfo, setRoomInfo] = useState(null)
   const [localPeerId, setLocalPeerId] = useState(null)
   const [roomStatus, setRoomStatus] = useState('idle')
@@ -601,7 +603,7 @@ function App() {
       setRemoteGame({
         ...data.game,
         investigatorRole: INVESTIGATOR_ROLE,
-        suspectRoles: [...SUSPECT_ROLES],
+        suspectRoles: data.game.suspectRoles ?? [...SUSPECT_ROLES],
       })
       return
     }
@@ -684,9 +686,9 @@ function App() {
     const acknowledgements = voiceAcks.current
     const currentSettings = settingsRef.current
     const calls = {
-      'king-revealed': displayPlayerCount === 5 ? 'Meri Rani Kaun?' : 'Mera Sipahi Kaun?',
+      'king-revealed': (ROYAL_CALLS[currentSettings.language] ?? ROYAL_CALLS.en)[0],
       'rani-revealed': displayPlayerCount === 5 && queenId ? RANI_CALLS[currentSettings.language] ?? RANI_CALLS.en : null,
-      'sipahi-revealed': displayPlayerCount === 5 ? 'Ji Maharani!' : 'Ji Maharaj!',
+      'sipahi-revealed': (ROYAL_CALLS[currentSettings.language] ?? ROYAL_CALLS.en)[1],
       chant: (CHANTS[currentSettings.language] ?? CHANTS.en)[1],
     }
     let active = true
@@ -696,23 +698,31 @@ function App() {
         if (phase === 'chant') audioEngine.current?.music?.duck()
         const onVoiceError = (error) => {
           console.error('Unable to speak the royal call:', error)
+          if (active) setSpeechUnavailable(true)
           if (active && phase === 'chant') audioEngine.current?.playChant(currentSettings.volume, true)
         }
         if (phase === 'rani-revealed') {
           audioEngine.current?.playRaniVoiceChime(currentSettings.volume)
           speech = speakRoleLine({ role: 'RANI', text: calls[phase], lang: currentSettings.language, volume: currentSettings.volume, onError: onVoiceError })
         } else {
-          speech = speakPhase(calls[phase], phase === 'chant' ? currentSettings.language : 'en', currentSettings.volume, onVoiceError, ({ 'king-revealed': 'raja', 'sipahi-revealed': 'sipahi', chant: 'chant' })[phase])
+          speech = speakPhase(calls[phase], currentSettings.language, currentSettings.volume, onVoiceError, ({ 'king-revealed': 'raja', 'sipahi-revealed': 'sipahi', chant: 'chant' })[phase])
         }
         if (phase === 'rani-revealed' && !speech) {
           console.warn('No matching female voice is available for the Rani.')
           // Surface the browser's missing speech capability.
           // oxlint-disable-next-line react/set-state-in-effect
-          setAudioUnavailable(true)
+          setSpeechUnavailable(true)
+        }
+        if (!speech && phase !== 'rani-revealed') {
+          console.warn('No suitable voice is available for this language.')
+          // oxlint-disable-next-line react/set-state-in-effect
+          setSpeechUnavailable(true)
         }
         if (phase === 'chant') audioEngine.current?.playChant(currentSettings.volume, !speech)
       } catch (error) {
         console.error('Unable to start the royal call.', error)
+        // oxlint-disable-next-line react/set-state-in-effect
+        setSpeechUnavailable(true)
         if (phase === 'chant') audioEngine.current?.playChant(currentSettings.volume, true)
       }
     }
@@ -1183,7 +1193,7 @@ function App() {
       style={{ '--theme-bg': (THEMES[settings.theme] ?? THEMES.sandstone).background }}
       onPointerDownCapture={() => {
         if (muted) return
-        if (!audioEngine.current || audioEngine.current.context?.state === 'suspended') activateAudio()
+        if (!audioEngine.current || ['suspended', 'interrupted'].includes(audioEngine.current.context?.state)) activateAudio()
         else {
           try {
             unlockSpeech()
@@ -1276,6 +1286,7 @@ function App() {
                   raja: translateRole(settings.language, ROLE.RAJA),
                   rani: translateRole(settings.language, ROLE.RANI),
                   mantri: translateRole(settings.language, ROLE.MANTRI),
+                  senapati: translateRole(settings.language, ROLE.SENAPATI),
                   chor: translateRole(settings.language, ROLE.CHOR),
                   sipahi: translateRole(settings.language, ROLE.SIPAHI),
                 }}
@@ -1330,6 +1341,7 @@ function App() {
           />
             {(!chatOpen || displayGame.phase === 'lobby') && <div className="action-message">{actionMessage}</div>}
           {audioUnavailable && <p className="audio-error" role="status">{t('audioUnavailable')}</p>}
+          {speechUnavailable && <p className="audio-error" role="status">{t('speechUnavailable')}</p>}
         </aside>
       </section>
       <footer className="footer-line"><span>AN OLD INDIAN COURTYARD GAME</span><span>✦ &nbsp; MAY THE WISEST WIN &nbsp; ✦</span><span>EST. SINCE FOREVER</span></footer>

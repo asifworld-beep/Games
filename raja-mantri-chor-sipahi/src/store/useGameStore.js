@@ -24,7 +24,7 @@ const initialSettings = {
   skinTone: '#bd805e',
   mode: 'solo',
   playerCount: 4,
-  localNames: ['Player 1', 'Player 2', 'Player 3', 'Player 4', 'Player 5'],
+  localNames: ['Player 1', 'Player 2', 'Player 3', 'Player 4', 'Player 5', 'Player 6'],
   investigatorRole: INVESTIGATOR_ROLE,
   suspectRoles: [...SUSPECT_ROLES],
 }

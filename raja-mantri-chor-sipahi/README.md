@@ -1,6 +1,6 @@
 # Raja Mantri Chor Sipahi
 
-A four- or five-player courtyard version of Raja Mantri Chor Sipahi. The courtyard, totems, chits, particles, and audio are generated in the browser; the game does not load external models, textures, or audio files. Optional Google Fonts are loaded for the selected type style and writing system.
+A four-, five-, or six-player courtyard version of Raja Mantri Chor Sipahi. The courtyard, totems, chits, particles, and audio are generated in the browser; the game does not load external models, textures, or audio files. Optional Google Fonts are loaded for the selected type style and writing system.
 
 ## Run the game
 
@@ -15,15 +15,15 @@ Open the local URL printed by Vite. Choose a game mode in the lobby and select *
 
 ## Game modes
 
-- **Solo vs. Bots:** play against palace bots in a four- or five-player court. Bot difficulty is configurable in Settings.
-- **Pass & Play:** choose four or five players, enter their names, and pass the device. Each player gets a private chit screen before public roles are revealed.
-- **Online room:** create a room and share its six-character code or invite link, or join an existing room. The host can choose four or five seats and fill open seats with bots.
+- **Solo vs. Bots:** play against palace bots in a four-, five-, or six-player court. Bot difficulty is configurable in Settings.
+- **Pass & Play:** choose four, five, or six players, enter their names, and pass the device. Each player gets a private chit screen before public roles are revealed.
+- **Online room:** create a room and share its six-character code or invite link, or join an existing room. The host can choose four, five, or six seats and fill open seats with bots.
 
 Online rooms use PeerJS's public signaling service and require an internet connection. PeerJS provides browser-to-browser connections, not a trusted game server; the host coordinates each match. If a browser or peer disconnects, the host can replace that seat with a bot.
 
 ## Settings and play
 
-Open **Settings** from the top bar to choose the four- or five-player variant, nickname, character style, skin tone and outfit, bot difficulty, one of 14 language options, courtyard theme, audio, graphics, round count (3, 5 or 7), investigation timer (20, 25 or 30 seconds), and typography. These preferences save automatically in this browser. Urdu uses right-to-left layout. Mobile layouts account for safe-area insets, use scrollable bottom-sheet dialogs, and reframe the courtyard camera on portrait screens.
+Open **Settings** from the top bar to choose the player variant, nickname, character style, skin tone and outfit, bot difficulty, one of 14 language options, courtyard theme, audio, graphics, round count (3, 5 or 7), investigation timer (20, 25 or 30 seconds), and typography. These preferences save automatically in this browser. Urdu uses right-to-left layout. Mobile layouts account for safe-area insets, use scrollable bottom-sheet dialogs, and reframe the courtyard camera on portrait screens.
 
 Typography presets range from Extra Small (50%) to Large (112%); the custom slider covers 70–125% in 5% steps, so 50% and 112% are preset-only. The trophy button opens the live leaderboard, with current-round awards and cumulative totals. Final standings remain available until a fresh game or reset.
 
@@ -37,9 +37,9 @@ The player variant and Game Rules & Variant are at the top of Settings. Open cha
 
 The optional procedural music has four tracks: Royal Darbar, Moonlit Sarod & Flute, Sacred Temple, and Silent Courtyard. Music has its own volume and mute control in Settings, separate from sound effects; the top-bar speaker mutes all audio. Music ducks briefly during the chant and role reveal. Audio starts after a user interaction, and the nature track changes between daytime birds and nighttime crickets.
 
-The four-player roles are Raja (1,000), Mantri (800), Sipahi (500), and Chor (0); the five-player game adds Rani (900). The Raja calls “Mera Sipahi Kaun?”; in five-player mode, the Rani answers and calls the Sipahi. The Raja (and Rani in five-player mode) chant “Sipahi, Sipahi, Chor ko pakdo!” The Sipahi investigates the two hidden suspects, Mantri and Chor. Everyone earns their role points when the Chor is caught. If the Sipahi arrests the Mantri, the Chor takes the Sipahi’s 500 points while the Mantri keeps 800. Tied scores share the same leaderboard rank. Open your private chit and let the reveal sequence play. As Sipahi, select a suspect and confirm the arrest; at zero the selected suspect, or a random suspect if none is selected, is arrested automatically.
+The four-player roles are Raja (1,000), Mantri (800), Sipahi (500), and Chor (0); five players add Rani (900), and six add Senapati (600). Only Raja and Sipahi reveal before the investigation. The other two, three, or four players are suspects. During investigation the ray moves between suspects, then follows the suspect being inspected or selected. Everyone earns their role points when the Chor is caught. On a wrong arrest, the Chor takes Sipahi’s 500 points and all innocent players keep their points. Tied scores share the same leaderboard rank. As Sipahi, select a suspect and confirm the arrest; at zero the selected suspect, or a random suspect if none is selected, is arrested automatically.
 
-Roles and suspects are revealed in sequence before the round summary. The sequence waits for its minimum holds and spoken lines; the chant also waits for connected players' speech to finish. A quick arrest can finish a round in under 45 seconds, while a full human investigation, additional pass-and-play peeks, or longer speech can make it exceed 60 seconds. Use **How to Play** for a step-by-step guide. Audio is activated only after an interaction; use the speaker button or Settings to adjust sound. The chant uses a matching installed browser voice when available, with a procedural percussion and horn fallback when a voice is unavailable. Speech voices and availability depend on the browser and device.
+Roles and suspects are revealed in sequence before the round summary. The sequence waits for its minimum holds and spoken lines; the chant also waits for connected players' speech to finish. A quick arrest can finish a round in under 45 seconds, while a full human investigation, additional pass-and-play peeks, or longer speech can make it exceed 60 seconds. Use **How to Play** for a step-by-step guide. Audio is activated only after an interaction; use the speaker button or Settings to adjust sound. Speech prefers a matching installed voice, falls back to the browser default when voices have not loaded, and reports unavailable speech. The chant has a procedural percussion and horn fallback. Speech and audio still depend on device voices, browser permissions, and system volume.
 
 ## Checks
 

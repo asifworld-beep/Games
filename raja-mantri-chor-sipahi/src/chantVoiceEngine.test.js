@@ -99,6 +99,48 @@ test('Rani prefers a matching female voice and never selects a male fallback', (
   assert.equal(selectChantVoice([female], 'hi', 'chant'), undefined)
   assert.equal(selectChantVoice([female, male], 'hi', 'chant'), male)
   assert.equal(selectChantVoice([female], 'hi', 'sipahi'), undefined)
+  const unlabelled = { lang: 'hi-IN', name: 'Regional voice' }
+  assert.equal(selectChantVoice([female, unlabelled], 'hi', 'chant'), unlabelled)
+})
+
+test('speech can use a browser default when voice lists have not loaded', async () => {
+  let spoken
+  globalThis.window = {
+    SpeechSynthesisUtterance: class {},
+    speechSynthesis: { getVoices: () => [], speak: (utterance) => { spoken = utterance } },
+  }
+  try {
+    const done = speakPhase('Police, catch the thief', 'en', 0.5, () => {}, 'chant')
+    assert.equal(spoken.lang, 'en-IN')
+    assert.equal(spoken.voice, undefined)
+    assert.equal(spoken.volume, 0.7)
+    spoken.onend()
+    await done
+  } finally {
+    delete globalThis.window
+  }
+})
+
+test('a paused speech engine resumes before the chant is queued', async () => {
+  const calls = []
+  let spoken
+  globalThis.window = {
+    SpeechSynthesisUtterance: class {},
+    speechSynthesis: {
+      paused: true,
+      getVoices: () => [{ lang: 'en-IN', name: 'Male Ravi' }],
+      resume: () => calls.push('resume'),
+      speak: (utterance) => { calls.push('speak'); spoken = utterance },
+    },
+  }
+  try {
+    const done = speakPhase(CHANTS.en[1], 'en', 0.6, () => {}, 'chant')
+    assert.deepEqual(calls, ['resume', 'speak'])
+    spoken.onend()
+    await done
+  } finally {
+    delete globalThis.window
+  }
 })
 
 test('mobile speech unlock is initiated once in the user gesture', () => {

@@ -149,11 +149,11 @@ export default function SettingsModal({ open, onClose, settings, updateSetting, 
               <section className="variant-top">
                 <span className="field-label">{t('playerVariant')}</span>
                 <div className="player-count-options" role="group" aria-label={t('playerVariant')}>
-                  {[4, 5].map((count) => (
+                  {[4, 5, 6].map((count) => (
                     <button type="button" key={count} className={`player-count-option${settings.playerCount === count ? ' selected' : ''}`}
                       aria-pressed={settings.playerCount === count} disabled={playerCountDisabled || count < minimumPlayerCount}
                       onClick={() => onPlayerCountChange(count)}>
-                      {count === 4 ? '4 Players Classic' : '5 Players Royal Court with Rani'}
+                      {t(count === 4 ? 'fourPlayers' : count === 5 ? 'fivePlayers' : 'sixPlayers')}
                     </button>
                   ))}
                 </div>

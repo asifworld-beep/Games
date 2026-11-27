@@ -3,7 +3,7 @@ import test from 'node:test'
 import { getDealerIndex, getTossPose } from './chitAnimation.js'
 
 test('dealer rotates through all seats in four- and five-player games', () => {
-  for (const count of [4, 5]) {
+  for (const count of [4, 5, 6]) {
     assert.deepEqual(Array.from({ length: count + 1 }, (_, index) => getDealerIndex(index + 1, count)), [
       ...Array.from({ length: count }, (_, index) => index), 0,
     ])

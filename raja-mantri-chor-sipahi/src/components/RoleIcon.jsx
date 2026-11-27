@@ -1,9 +1,10 @@
-import { CircleHelp, Crown, Feather, Flower2, ScrollText, Shield, Sparkles, Sun, VenetianMask } from 'lucide-react'
+import { CircleHelp, Crown, Feather, Flower2, ScrollText, Shield, Sparkles, Sun, Swords, VenetianMask } from 'lucide-react'
 
 const ICONS = {
   raja: Crown,
   rani: Sparkles,
   mantri: ScrollText,
+  senapati: Swords,
   sipahi: Shield,
   chor: VenetianMask,
 }
