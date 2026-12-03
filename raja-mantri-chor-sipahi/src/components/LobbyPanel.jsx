@@ -19,10 +19,10 @@ export default function LobbyPanel({
   const [roomCodeInput, setRoomCodeInput] = useState('')
   const [copied, setCopied] = useState(false)
   const t = (key) => translate(settings.language, key)
-  const setName = (index, value) => updateSetting('localNames', Array.from({ length: 5 }, (_, current) => (
+  const setName = (index, value) => updateSetting('localNames', Array.from({ length: 6 }, (_, current) => (
     current === index ? value : settings.localNames[current] ?? `Player ${current + 1}`
   )))
-  const playerCount = settings.playerCount === 5 ? 5 : 4
+  const playerCount = [4, 5, 6].includes(settings.playerCount) ? settings.playerCount : 4
 
   const copyRoomLink = async () => {
     const url = new URL(window.location.href)
@@ -42,7 +42,7 @@ export default function LobbyPanel({
       {settings.mode === 'solo' && (
         <div className="mode-description">
           <span className="mode-icon"><Bot size={17} /></span>
-          <p>{t('soloDescription')}</p>
+          <p>{t(playerCount === 4 ? 'soloDescription' : 'variantIntro')}</p>
         </div>
       )}
 

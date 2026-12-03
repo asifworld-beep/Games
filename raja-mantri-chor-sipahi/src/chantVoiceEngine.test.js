@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { CHANTS, RANI_CALLS, prepareSpeechVoices, selectChantVoice, speakChant, speakPhase, speakRoleLine, unlockSpeech, stopChantVoice } from './chantVoiceEngine.js'
+import { CHANTS, RANI_CALLS, prepareSpeechText, prepareSpeechVoices, selectChantVoice, speakChant, speakPhase, speakRoleLine, unlockSpeech, stopChantVoice } from './chantVoiceEngine.js'
+import { ROYAL_CALLS } from './i18n/royalCalls.js'
 import { LANGUAGES } from './i18n/translations.js'
 
 test('every supported language has a chant and selects its regional voice', () => {
@@ -77,7 +78,7 @@ test('speech uses the matching language, volume and pacing', () => {
     assert.equal(speakChant('bn', 0.4, () => {}), true)
     assert.equal(spoken.voice, voice)
     assert.equal(spoken.lang, 'bn-IN')
-    assert.equal(spoken.text, CHANTS.bn[1])
+    assert.equal(spoken.text, prepareSpeechText(CHANTS.bn[1]))
     assert.equal(spoken.volume, 0.4)
     assert.equal(spoken.rate, 0.95)
     assert.equal(spoken.pitch, 1.05)
@@ -88,17 +89,149 @@ test('speech uses the matching language, volume and pacing', () => {
   }
 })
 
-test('Rani prefers a matching female voice and never selects a male fallback', () => {
+test('voice preferences choose a matching-language voice and fall back within that language', () => {
   const male = { lang: 'hi-IN', name: 'Male Ravi' }
   const female = { lang: 'hi-IN', name: 'Lekha' }
   assert.equal(selectChantVoice([male, female], 'hi', 'rani'), female)
-  assert.equal(selectChantVoice([male], 'hi', 'rani'), undefined)
+  assert.equal(selectChantVoice([male], 'hi', 'rani'), male)
   assert.equal(selectChantVoice([female, male], 'hi', 'raja'), male)
   const fallback = { lang: 'en-US', name: 'Samantha' }
-  assert.equal(selectChantVoice([male, fallback], 'hi', 'rani'), fallback)
-  assert.equal(selectChantVoice([female], 'hi', 'chant'), undefined)
+  assert.equal(selectChantVoice([male, fallback], 'hi', 'rani'), male)
+  assert.equal(selectChantVoice([female], 'hi', 'chant'), female)
   assert.equal(selectChantVoice([female, male], 'hi', 'chant'), male)
-  assert.equal(selectChantVoice([female], 'hi', 'sipahi'), undefined)
+  assert.equal(selectChantVoice([female], 'hi', 'sipahi'), female)
+  assert.equal(selectChantVoice([male, female], 'hi', 'chant', 'female'), female)
+  assert.equal(selectChantVoice([female, male], 'hi', 'rani', 'male'), male)
+  const unlabelled = { lang: 'hi-IN', name: 'Regional voice' }
+  assert.equal(selectChantVoice([female, unlabelled], 'hi', 'chant'), unlabelled)
+})
+
+test('spoken lines retain words and script but do not speak punctuation', () => {
+  for (const { id } of LANGUAGES) {
+    for (const text of [CHANTS[id][1], ...ROYAL_CALLS[id], RANI_CALLS[id]]) {
+      const prepared = prepareSpeechText(text)
+      assert.ok(prepared.length > 0, `${id} must have spoken words`)
+      assert.doesNotMatch(prepared, /[?!！？؟।॥,،;:"'“”‘’]/u)
+    }
+  }
+  assert.equal(prepareSpeechText('Police, Police, catch the Thief!'), 'Police Police catch the Thief')
+  assert.equal(prepareSpeechText('मेरा पुलिसवाला कौन है?'), 'मेरा पुलिसवाला कौन है')
+  assert.equal(prepareSpeechText('پولیس، پولیس، چور کو پکڑو!'), 'پولیس پولیس چور کو پکڑو')
+})
+
+test('never substitutes an English voice for non-English text', () => {
+  const english = { lang: 'en-US', name: 'Male David' }
+  for (const language of ['hi', 'bn', 'te', 'mr', 'ta', 'gu', 'kn', 'ml', 'pa', 'or', 'ur', 'bho']) {
+    assert.equal(selectChantVoice([english], language, 'chant'), undefined, language)
+    assert.equal(selectChantVoice([english], language, 'raja'), undefined, language)
+  }
+})
+
+test('every language queues its full chant using a matching voice', async () => {
+  for (const { id } of LANGUAGES) {
+    let spoken
+    const [locale, text] = CHANTS[id]
+    globalThis.window = {
+      SpeechSynthesisUtterance: class { constructor(value) { this.text = value } },
+      speechSynthesis: {
+        getVoices: () => [{ lang: locale, name: 'Male voice' }],
+        speak: (utterance) => { spoken = utterance },
+      },
+    }
+    try {
+      const done = speakPhase(text, id, 0.5, () => {}, 'chant')
+      assert.ok(done, id)
+      assert.equal(spoken.lang, locale)
+      assert.equal(spoken.text, prepareSpeechText(text))
+      assert.ok(spoken.text.length > 10, id)
+      spoken.onend()
+      await done
+    } finally {
+      delete globalThis.window
+    }
+  }
+})
+
+test('female-only language voices remain usable and preferences never select a different language', async () => {
+  for (const { id } of LANGUAGES) {
+    let spoken
+    const [locale, text] = CHANTS[id]
+    const female = { lang: locale, name: 'Female voice' }
+    globalThis.window = {
+      SpeechSynthesisUtterance: class { constructor(value) { this.text = value } },
+      speechSynthesis: {
+        getVoices: () => [female, { lang: 'fr-FR', name: 'Male voice' }],
+        speak: (utterance) => { spoken = utterance },
+      },
+    }
+    try {
+      const done = speakPhase(text, id, 0.5, () => {}, 'chant', 'male')
+      assert.ok(done, id)
+      assert.equal(spoken.voice, female)
+      assert.equal(spoken.lang, locale)
+      spoken.onend()
+      await done
+    } finally {
+      delete globalThis.window
+    }
+  }
+})
+
+test('unsupported language does not queue a mismatched voice', () => {
+  const spoken = []
+  globalThis.window = {
+    SpeechSynthesisUtterance: class {},
+    speechSynthesis: {
+      getVoices: () => [{ lang: 'en-US', name: 'Male David' }],
+      speak: (utterance) => spoken.push(utterance),
+    },
+  }
+  try {
+    assert.equal(speakPhase(CHANTS.hi[1], 'hi', 0.5, () => {}, 'chant'), null)
+    assert.deepEqual(spoken, [])
+  } finally {
+    delete globalThis.window
+  }
+})
+
+test('speech can use a browser default when voice lists have not loaded', async () => {
+  let spoken
+  globalThis.window = {
+    SpeechSynthesisUtterance: class {},
+    speechSynthesis: { getVoices: () => [], speak: (utterance) => { spoken = utterance } },
+  }
+  try {
+    const done = speakPhase('Police, catch the thief', 'en', 0.5, () => {}, 'chant')
+    assert.equal(spoken.lang, 'en-IN')
+    assert.equal(spoken.voice, undefined)
+    assert.equal(spoken.volume, 0.7)
+    spoken.onend()
+    await done
+  } finally {
+    delete globalThis.window
+  }
+})
+
+test('a paused speech engine resumes before the chant is queued', async () => {
+  const calls = []
+  let spoken
+  globalThis.window = {
+    SpeechSynthesisUtterance: class {},
+    speechSynthesis: {
+      paused: true,
+      getVoices: () => [{ lang: 'en-IN', name: 'Male Ravi' }],
+      resume: () => calls.push('resume'),
+      speak: (utterance) => { calls.push('speak'); spoken = utterance },
+    },
+  }
+  try {
+    const done = speakPhase(CHANTS.en[1], 'en', 0.6, () => {}, 'chant')
+    assert.deepEqual(calls, ['resume', 'speak'])
+    spoken.onend()
+    await done
+  } finally {
+    delete globalThis.window
+  }
 })
 
 test('mobile speech unlock is initiated once in the user gesture', () => {

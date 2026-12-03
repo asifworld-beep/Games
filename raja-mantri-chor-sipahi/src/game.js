@@ -4,10 +4,12 @@ export const PLAYER_DEFS = [
   { id: 'kabir', name: 'Kabir', initials: 'K', color: '#739b88', seat: 'north', human: false, characterStyle: 'scholar', skinTone: '#925c42' },
   { id: 'asha', name: 'Asha', initials: 'A', color: '#8b81bc', seat: 'east', human: false, characterStyle: 'guard', skinTone: '#bd805e' },
   { id: 'rohan', name: 'Rohan', initials: 'R', color: '#d5a566', seat: 'southwest', human: false, characterStyle: 'trickster', skinTone: '#653e30' },
+  { id: 'neel', name: 'Neel', initials: 'N', color: '#6e9eaf', seat: 'northwest', human: false, characterStyle: 'guard', skinTone: '#925c42' },
 ]
 const PLAYER_SEAT_LAYOUTS = {
   4: ['south', 'west', 'north', 'east'],
   5: ['north', 'northeast', 'southeast', 'southwest', 'northwest'],
+  6: ['north', 'hex-northeast', 'hex-southeast', 'south', 'hex-southwest', 'hex-northwest'],
 }
 const DEFAULT_PLAYER_DEFS = PLAYER_DEFS.slice(0, 4)
 
@@ -19,6 +21,7 @@ export const ROLE = {
   RAJA: 'raja',
   RANI: 'rani',
   MANTRI: 'mantri',
+  SENAPATI: 'senapati',
   CHOR: 'chor',
   SIPAHI: 'sipahi',
 }
@@ -27,6 +30,7 @@ export const ROLE_INFO = {
   [ROLE.RAJA]: { name: 'Raja', points: 1000 },
   [ROLE.RANI]: { name: 'Rani', points: 900 },
   [ROLE.MANTRI]: { name: 'Mantri', points: 800 },
+  [ROLE.SENAPATI]: { name: 'Senapati', points: 600 },
   [ROLE.CHOR]: { name: 'Chor', points: 0 },
   [ROLE.SIPAHI]: { name: 'Sipahi', points: 500 },
 }
@@ -35,6 +39,8 @@ export const INVESTIGATOR_ROLE = 'SIPAHI'
 export const SUSPECT_ROLES = ['MANTRI', 'CHOR']
 const FOUR_PLAYER_ROLES = [ROLE.RAJA, ROLE.MANTRI, ROLE.CHOR, ROLE.SIPAHI]
 const FIVE_PLAYER_ROLES = [ROLE.RAJA, ROLE.RANI, ROLE.MANTRI, ROLE.CHOR, ROLE.SIPAHI]
+const SIX_PLAYER_ROLES = [...FIVE_PLAYER_ROLES, ROLE.SENAPATI]
+const ROLES_BY_COUNT = { 4: FOUR_PLAYER_ROLES, 5: FIVE_PLAYER_ROLES, 6: SIX_PLAYER_ROLES }
 
 export function createGame(playerDefs = DEFAULT_PLAYER_DEFS, options = {}) {
   return {
@@ -71,9 +77,9 @@ export function dealRoles(playerDefs = DEFAULT_PLAYER_DEFS, random = Math.random
     random = playerDefs
     playerDefs = DEFAULT_PLAYER_DEFS
   }
-  const availableRoles = playerDefs.length === 5 ? FIVE_PLAYER_ROLES : FOUR_PLAYER_ROLES
-  if (playerDefs.length !== 4 && playerDefs.length !== 5) {
-    throw new Error('A round requires four or five players.')
+  const availableRoles = ROLES_BY_COUNT[playerDefs.length]
+  if (!availableRoles) {
+    throw new Error('A round requires four, five or six players.')
   }
   const shuffled = [...availableRoles]
   for (let index = shuffled.length - 1; index > 0; index -= 1) {
@@ -85,8 +91,8 @@ export function dealRoles(playerDefs = DEFAULT_PLAYER_DEFS, random = Math.random
 }
 
 function isValidRoleAssignment(roles, playerIds) {
-  const expectedRoles = playerIds.length === 5 ? FIVE_PLAYER_ROLES : FOUR_PLAYER_ROLES
-  return (playerIds.length === 4 || playerIds.length === 5)
+  const expectedRoles = ROLES_BY_COUNT[playerIds.length]
+  return Boolean(expectedRoles)
     && roles
     && expectedRoles.every((role) => playerIds.includes(roles[role]))
     && Object.keys(roles).length === expectedRoles.length
@@ -156,9 +162,9 @@ export function gameReducer(state, action) {
         players: state.players.map((player) => ({ ...player, roundPoints: 0 })),
         playerCount: state.players.length,
         investigatorRole: INVESTIGATOR_ROLE,
-        suspectRoles: [...SUSPECT_ROLES],
+        suspectRoles: ROLES_BY_COUNT[state.players.length].filter((role) => role !== ROLE.RAJA && role !== ROLE.SIPAHI).map((role) => role.toUpperCase()),
         suspectPlayerIds: state.players
-          .filter(({ id }) => id === action.roles[ROLE.MANTRI] || id === action.roles[ROLE.CHOR])
+          .filter(({ id }) => id !== action.roles[ROLE.RAJA] && id !== action.roles[ROLE.SIPAHI])
           .map(({ id }) => id),
         roles: action.roles,
         revealedPlayers: [],
@@ -194,11 +200,11 @@ export function gameReducer(state, action) {
     case 'REVEAL_KING':
       return revealRole(state, 'reveal-king', ROLE.RAJA, 'king-revealed')
     case 'REVEAL_RANI':
-      return revealRole(state, 'reveal-rani', ROLE.RANI, 'rani-revealed')
+      return state
     case 'REVEAL_SIPAHI':
       return revealRole(state, 'reveal-sipahi', ROLE.SIPAHI, 'sipahi-revealed')
     case 'ADVANCE_REVEAL':
-      if (state.phase === 'king-revealed') return { ...state, phase: state.roles?.[ROLE.RANI] ? 'reveal-rani' : 'reveal-sipahi' }
+      if (state.phase === 'king-revealed') return { ...state, phase: 'reveal-sipahi' }
       if (state.phase === 'rani-revealed') return { ...state, phase: 'reveal-sipahi' }
       if (state.phase === 'sipahi-revealed') return { ...state, phase: 'chant' }
       if (state.phase === 'reveal-accused') {
@@ -214,8 +220,7 @@ export function gameReducer(state, action) {
         : state
     case 'GUESS': {
       if (state.phase !== 'guess' || !state.roles) return state
-      const eligibleIds = [state.roles[ROLE.MANTRI], state.roles[ROLE.CHOR]]
-      if (!eligibleIds.includes(action.playerId)) return state
+      if (!state.suspectPlayerIds.includes(action.playerId)) return state
       return finishGuess(state, action.playerId)
     }
     case 'REPLACE_DISCONNECTED_PLAYER': {
@@ -250,14 +255,14 @@ export function chooseBotGuess(state, random = Math.random) {
   if (!sipahi || sipahi.human) {
     return null
   }
-  const candidates = [state.roles[ROLE.MANTRI], state.roles[ROLE.CHOR]]
+  const candidates = state.suspectPlayerIds
   const chorId = state.roles[ROLE.CHOR]
   const difficulty = state.difficulty ?? 'clever'
   const accuracy = { casual: 0.35, clever: 0.6, mastermind: 0.82 }[difficulty]
   const value = random()
-  return value < accuracy
-    ? chorId
-    : candidates.find((candidate) => candidate !== chorId)
+  if (value < accuracy) return chorId
+  const innocents = candidates.filter((candidate) => candidate !== chorId)
+  return innocents[Math.min(innocents.length - 1, Math.floor(((value - accuracy) / (1 - accuracy)) * innocents.length))]
 }
 
 export function getRoleForPlayer(state, playerId) {

@@ -10,7 +10,10 @@ export class BGMPlayer {
     this.context = context
     this.output = context.createGain()
     this.output.gain.value = 0.45
-    this.output.connect(context.destination)
+    this.loudness = context.createGain()
+    this.loudness.gain.value = 1.8
+    this.output.connect(this.loudness)
+    this.loudness.connect(context.destination)
     this.nodes = new Set()
     this.track = null
     this.timer = null
@@ -87,6 +90,10 @@ export class BGMPlayer {
       }
       const bass = beat % 4 === 0 || beat % 8 === 6
       this.tone(bass ? 145 : 390, at, bass ? 0.24 : 0.13, bass ? 0.035 : 0.018, 'sine', bass ? 65 : 265)
+      if (beat % 4 === 0) {
+        const pluck = [220, 329.63, 440, 329.63][(beat / 4) % 4]
+        this.tone(pluck, at + 0.06, 0.95, 0.012, 'triangle', pluck * 0.998)
+      }
     } else if (this.track === 'moonlit') {
       const notes = [293.66, 329.63, 392, 440, 493.88, 440, 392, 329.63]
       const note = notes[beat % notes.length]
@@ -169,6 +176,7 @@ export class BGMPlayer {
   close() {
     this.stop()
     this.output.disconnect()
+    this.loudness.disconnect()
   }
 }
 
@@ -187,8 +195,8 @@ export class SoundEngine {
 
   async activate() {
     if (!this.context) return false
-    if (this.context.state === 'suspended') await this.context.resume()
-    return true
+    if (this.context.state === 'suspended' || this.context.state === 'interrupted') await this.context.resume()
+    return this.context.state === 'running'
   }
 
   setVolume(volume) {

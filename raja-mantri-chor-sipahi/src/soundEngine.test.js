@@ -82,3 +82,20 @@ test('music volume and ducking are independent of effects and restore the latest
     globalThis.window = previousWindow
   }
 })
+
+test('interrupted mobile audio is resumed and unsuccessful resumes are reported', async () => {
+  const previousWindow = globalThis.window
+  globalThis.window = { AudioContext: Context }
+  try {
+    const engine = new SoundEngine()
+    engine.context.state = 'interrupted'
+    engine.context.resume = async () => { engine.context.state = 'running' }
+    assert.equal(await engine.activate(), true)
+    engine.context.state = 'suspended'
+    engine.context.resume = async () => {}
+    assert.equal(await engine.activate(), false)
+    await engine.close()
+  } finally {
+    globalThis.window = previousWindow
+  }
+})

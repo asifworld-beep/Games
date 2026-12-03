@@ -33,7 +33,7 @@ export class MultiplayerManager {
   }
 
   setMaxPlayers(count) {
-    this.maxPlayers = count === 5 ? 5 : 4
+    this.maxPlayers = [4, 5, 6].includes(count) ? count : 4
     if (this.isHost && this.roomCode) {
       this.broadcast({ type: 'room', roomCode: this.roomCode, players: this.players, playerCount: this.maxPlayers })
       this.notifyRoom()
@@ -219,7 +219,7 @@ export class MultiplayerManager {
           ...game,
           roles: safeRoles,
           investigatorRole: INVESTIGATOR_ROLE,
-          suspectRoles: [...SUSPECT_ROLES],
+          suspectRoles: game.suspectRoles ?? [...SUSPECT_ROLES],
         },
         actorId: player.id,
       })

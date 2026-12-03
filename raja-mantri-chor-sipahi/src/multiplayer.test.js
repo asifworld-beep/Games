@@ -36,9 +36,35 @@ test('multiplayer reveals only the accused before the remaining suspect', () => 
   assert.deepEqual(Object.fromEntries(message.game.players.map(({ id, roundPoints }) => [id, roundPoints])), {
     you: 1000, mira: 800, kabir: 0, asha: 500,
   })
+
   game = gameReducer(game, { type: 'RESTART' })
   manager.publishGame(game)
   assert.deepEqual(message.game.roles, {})
   assert.equal(message.game.phase, 'lobby')
   assert.ok(message.game.players.every(({ score, roundPoints }) => score === 0 && roundPoints === 0))
+})
+
+test('six-player online states keep every unaccused suspect role private', () => {
+    const players = Array.from({ length: 6 }, (_, index) => ({ id: `p${index}`, name: `P${index}`, human: false }))
+    const roles = { raja: 'p0', rani: 'p1', mantri: 'p2', senapati: 'p3', sipahi: 'p4', chor: 'p5' }
+    let game = gameReducer(createGame(players), { type: 'START_ROUND', roles })
+    for (const type of ['FINISH_SHUFFLE', 'REVEAL_KING', 'ADVANCE_REVEAL', 'REVEAL_SIPAHI', 'ADVANCE_REVEAL', 'BEGIN_INVESTIGATION']) {
+      game = gameReducer(game, { type })
+    }
+    const manager = new MultiplayerManager()
+    manager.isHost = true
+    manager.setMaxPlayers(6)
+    assert.equal(manager.maxPlayers, 6)
+    manager.localPlayer = { id: 'host' }
+    manager.players = [{ id: 'p4', human: true }]
+    let sent
+    manager.sendTo = (_, message) => { sent = message.game }
+    manager.publishGame(game)
+    assert.deepEqual(sent.roles, { raja: 'p0', sipahi: 'p4' })
+    assert.equal(sent.suspectPlayerIds.length, 4)
+    game = gameReducer(game, { type: 'GUESS', playerId: 'p3' })
+    manager.publishGame(game)
+    assert.equal(sent.roles.senapati, 'p3')
+    assert.equal(sent.roles.rani, undefined)
+    assert.equal(sent.roles.chor, undefined)
 })

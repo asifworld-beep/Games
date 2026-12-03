@@ -1,3 +1,8 @@
+import { VARIANT_TRANSLATIONS } from './variantTranslations.js'
+import { ROYAL_CALLS } from './royalCalls.js'
+import { DIALOG_ERRORS } from './dialogErrors.js'
+import { CHANTS } from '../chantVoiceEngine.js'
+
 const ENGLISH = {
   settings: 'Settings', guide: 'How to Play', nickname: 'Nickname', avatar: 'Player totem',
   color: 'Totem color', crest: 'Crest', difficulty: 'Bot difficulty', casual: 'Casual',
@@ -1202,6 +1207,29 @@ Object.assign(TRANSLATIONS, Object.fromEntries(
   ]),
 ))
 Object.assign(ENGLISH, ROLEPLAY_TRANSLATIONS.en)
+Object.assign(ENGLISH, {
+  guideIntro: 'The King and Police reveal; the remaining players are suspects.',
+  kingLifting: 'The King is lifting a chit…',
+  courtWaitsKing: 'The court waits for the King to reveal their chit.',
+  kingCallout: '“Where is my Police officer?”',
+  sipahiStepForward: 'The Police officer is called…',
+  courtWaitsSipahi: 'The court waits for the Police officer to reveal their chit.',
+  sipahiCallout4: '“Yes, Your Majesty!”',
+  chant: '“Police, Police, catch the Thief!”',
+  chantPrompt: 'The King calls for the Thief to be caught.',
+  chantStatus: 'The court calls for the Police to catch the Thief.',
+  whoIsChor: 'Who is the Thief?',
+  guessPrompt: 'Inspect the two hidden chits: Minister or Thief.',
+  investigatorThinking: 'The Police are investigating…',
+  botGuessPrompt: 'Will the Police find the Thief?',
+  guessStatus: 'Police, inspect the suspects and arrest the Thief.',
+  botStatus: 'The Police are deciding which suspect to arrest.',
+  correct: 'Thief caught!',
+  correctStatus: 'The Police caught the Thief! Everyone keeps their role points.',
+  wrong: 'THE POLICE WERE FOOLED',
+  wrongTitle: 'The Thief took the Police’s 500 points; innocent players keep theirs.',
+  wrongStatus: 'The Thief took the Police’s 500 points; innocent players keep theirs.',
+})
 Object.assign(TRANSLATIONS, Object.fromEntries(
   Object.entries(ROLEPLAY_TRANSLATIONS)
     .filter(([language]) => language !== 'en')
@@ -1211,12 +1239,44 @@ Object.assign(TRANSLATIONS, Object.fromEntries(
     ]),
 ))
 
+for (const [language, [kingCall, policeCall]] of Object.entries(ROYAL_CALLS)) {
+  Object.assign(language === 'en' ? ENGLISH : TRANSLATIONS[language], {
+    kingCallout: `“${kingCall}”`,
+    sipahiCallout4: `“${policeCall}”`,
+    chant: `“${CHANTS[language][1]}”`,
+  })
+}
+
 const ARREST_LABELS = {
   en: 'Arrest suspect', hi: 'संदिग्ध को पकड़ें', hinglish: 'Suspect ko pakdo',
   bn: 'সন্দেহভাজনকে ধরুন', te: 'అనుమానితుడిని పట్టుకోండి', mr: 'संशयिताला पकडा',
   ta: 'சந்தேக நபரைப் பிடி', gu: 'શંકાસ્પદને પકડો', kn: 'ಶಂಕಿತನನ್ನು ಹಿಡಿಯಿರಿ',
   ml: 'സംശയിക്കുന്നയാളെ പിടിക്കുക', pa: 'ਸ਼ੱਕੀ ਨੂੰ ਫੜੋ', or: 'ସନ୍ଦିଗ୍ଧଙ୍କୁ ଧରନ୍ତୁ',
   ur: 'مشتبہ کو پکڑیں', bho: 'संदिग्ध के पकड़ीं',
+}
+const SPEECH_UNAVAILABLE = {
+  en: 'Voice unavailable. Check your device voices and audio settings.',
+  hinglish: 'Voice unavailable hai. Device ki voice aur audio settings check karein.',
+  hi: 'आवाज़ उपलब्ध नहीं है। डिवाइस की आवाज़ और ऑडियो सेटिंग जाँचें।',
+  bn: 'কণ্ঠস্বর উপলব্ধ নয়। ডিভাইসের কণ্ঠস্বর ও অডিও সেটিংস দেখুন।',
+  te: 'స్వరం అందుబాటులో లేదు. పరికర స్వర, ఆడియో సెట్టింగులను తనిఖీ చేయండి.',
+  mr: 'आवाज उपलब्ध नाही. उपकरणावरील आवाज आणि ऑडिओ सेटिंग तपासा.',
+  ta: 'குரல் கிடைக்கவில்லை. சாதனத்தின் குரல் மற்றும் ஒலி அமைப்புகளைச் சரிபார்க்கவும்.',
+  gu: 'અવાજ ઉપલબ્ધ નથી. ઉપકરણની અવાજ અને ઓડિયો સેટિંગ તપાસો.',
+  kn: 'ಧ್ವನಿ ಲಭ್ಯವಿಲ್ಲ. ಸಾಧನದ ಧ್ವನಿ ಮತ್ತು ಆಡಿಯೋ ಸೆಟ್ಟಿಂಗ್ ಪರಿಶೀಲಿಸಿ.',
+  ml: 'ശബ്ദം ലഭ്യമല്ല. ഉപകരണത്തിന്റെ വോയ്‌സ്, ഓഡിയോ ക്രമീകരണങ്ങൾ പരിശോധിക്കുക.',
+  pa: 'ਆਵਾਜ਼ ਉਪਲਬਧ ਨਹੀਂ। ਡਿਵਾਈਸ ਦੀ ਆਵਾਜ਼ ਅਤੇ ਆਡੀਓ ਸੈਟਿੰਗ ਜਾਂਚੋ।',
+  or: 'ସ୍ୱର ଉପଲବ୍ଧ ନାହିଁ। ଉପକରଣର ସ୍ୱର ଓ ଅଡିଓ ସେଟିଂ ଯାଞ୍ଚ କରନ୍ତୁ।',
+  ur: 'آواز دستیاب نہیں۔ آلے کی آواز اور آڈیو ترتیبات دیکھیں۔',
+  bho: 'आवाज उपलब्ध नइखे। डिवाइस के आवाज आ ऑडियो सेटिंग जाँचीं।',
+}
+for (const [language, label] of Object.entries(SPEECH_UNAVAILABLE)) {
+  ;(language === 'en' ? ENGLISH : TRANSLATIONS[language]).speechUnavailable = label
+}
+for (const [language, [intro, reveal, investigation, scoring, sixPlayers]] of Object.entries(VARIANT_TRANSLATIONS)) {
+  Object.assign(language === 'en' ? ENGLISH : TRANSLATIONS[language], {
+    variantIntro: intro, variantReveal: reveal, variantInvestigation: investigation, variantScoring: scoring, sixPlayers,
+  })
 }
 const MEMORIZING_LABELS = {
   en: 'Memorizing your role…', hi: 'अपनी भूमिका याद रखें…', hinglish: 'Apna role yaad karein…',
@@ -1275,7 +1335,31 @@ for (const [language, label] of Object.entries(ARREST_LABELS)) {
   }
 }
 
+const POLICE_ROLE_NAMES = {
+  hi: [['सिपाही', 'पुलिस']],
+  bn: [['সিপাহী', 'পুলিশ']],
+  te: [['సిపాయి', 'పోలీసు']],
+  mr: [['शिपाई', 'पोलीस']],
+  ta: [['சிப்பாயி', 'காவலரி'], ['சிப்பாய்', 'காவலர்']],
+  gu: [['સિપાહી', 'પોલીસ']],
+  kn: [['ಸಿಪಾಯಿ', 'ಪೊಲೀಸ್']],
+  ml: [['സിപ്പായി', 'പോലീസ്'], ['സിപായി', 'പോലീസ്']],
+  pa: [['ਸਿਪਾਹੀ', 'ਪੁਲਿਸ']],
+  or: [['ସିପାହୀ', 'ପୋଲିସ']],
+  ur: [['سپاہی', 'پولیس']],
+  bho: [['सिपाही', 'पुलिस']],
+}
+for (const [language, replacements] of Object.entries(POLICE_ROLE_NAMES)) {
+  const entries = TRANSLATIONS[language]
+  for (const [key, value] of Object.entries(entries)) {
+    if (typeof value !== 'string') continue
+    entries[key] = replacements.reduce((text, [from, to]) => text.replaceAll(from, to), value)
+  }
+}
+
 export function translate(language, key) {
+  const errorIndex = ['dialogLoadTitle', 'dialogLoadMessage', 'dialogReload'].indexOf(key)
+  if (errorIndex !== -1) return (DIALOG_ERRORS[language] ?? DIALOG_ERRORS.en)[errorIndex]
   return TRANSLATIONS[language]?.[key] ?? ENGLISH[key] ?? key
 }
 
@@ -1284,23 +1368,30 @@ export function getDirection(language) {
 }
 
 const ROLE_NAMES = {
-  en: ['Raja', 'Rani', 'Mantri', 'Chor', 'Sipahi'],
-  hi: ['राजा', 'रानी', 'मंत्री', 'चोर', 'सिपाही'],
+  en: ['King', 'Queen', 'Minister', 'Thief', 'Police'],
+  hi: ['राजा', 'रानी', 'मंत्री', 'चोर', 'पुलिस'],
   hinglish: ['Raja', 'Rani', 'Mantri', 'Chor', 'Sipahi'],
-  bn: ['রাজা', 'রানি', 'মন্ত্রী', 'চোর', 'সিপাহী'],
-  te: ['రాజా', 'రాణి', 'మంత్రి', 'దొంగ', 'సిపాయి'],
-  mr: ['राजा', 'राणी', 'मंत्री', 'चोर', 'शिपाई'],
-  ta: ['ராஜா', 'ராணி', 'மந்திரி', 'திருடன்', 'சிப்பாய்'],
-  gu: ['રાજા', 'રાણી', 'મંત્રી', 'ચોર', 'સિપાહી'],
-  kn: ['ರಾಜ', 'ರಾಣಿ', 'ಮಂತ್ರಿ', 'ಕಳ್ಳ', 'ಸಿಪಾಯಿ'],
-  ml: ['രാജാവ്', 'റാണി', 'മന്ത്രി', 'കള്ളൻ', 'സിപ്പായി'],
-  pa: ['ਰਾਜਾ', 'ਰਾਣੀ', 'ਮੰਤਰੀ', 'ਚੋਰ', 'ਸਿਪਾਹੀ'],
-  or: ['ରାଜା', 'ରାଣୀ', 'ମନ୍ତ୍ରୀ', 'ଚୋର', 'ସିପାହୀ'],
-  ur: ['راجہ', 'رانی', 'منتری', 'چور', 'سپاہی'],
-  bho: ['राजा', 'रानी', 'मंत्री', 'चोर', 'सिपाही'],
+  bn: ['রাজা', 'রানি', 'মন্ত্রী', 'চোর', 'পুলিশ'],
+  te: ['రాజా', 'రాణి', 'మంత్రి', 'దొంగ', 'పోలీసు'],
+  mr: ['राजा', 'राणी', 'मंत्री', 'चोर', 'पोलीस'],
+  ta: ['ராஜா', 'ராணி', 'மந்திரி', 'திருடன்', 'காவலர்'],
+  gu: ['રાજા', 'રાણી', 'મંત્રી', 'ચોર', 'પોલીસ'],
+  kn: ['ರಾಜ', 'ರಾಣಿ', 'ಮಂತ್ರಿ', 'ಕಳ್ಳ', 'ಪೊಲೀಸ್'],
+  ml: ['രാജാവ്', 'റാണി', 'മന്ത്രി', 'കള്ളൻ', 'പോലീസ്'],
+  pa: ['ਰਾਜਾ', 'ਰਾਣੀ', 'ਮੰਤਰੀ', 'ਚੋਰ', 'ਪੁਲਿਸ'],
+  or: ['ରାଜା', 'ରାଣୀ', 'ମନ୍ତ୍ରୀ', 'ଚୋର', 'ପୋଲିସ'],
+  ur: ['راجہ', 'رانی', 'وزیر', 'چور', 'پولیس'],
+  bho: ['राजा', 'रानी', 'मंत्री', 'चोर', 'पुलिस'],
+}
+
+const SENAPATI_NAMES = {
+  en: 'Commander', hinglish: 'Senapati', hi: 'सेनापति', bn: 'সেনাপতি', te: 'సేనాపతి',
+  mr: 'सेनापती', ta: 'சேனாதிபதி', gu: 'સેનાપતિ', kn: 'ಸೇನಾಪತಿ',
+  ml: 'സേനാപതി', pa: 'ਸੈਨਾਪਤੀ', or: 'ସେନାପତି', ur: 'سپہ سالار', bho: 'सेनापति',
 }
 
 export function translateRole(language, role) {
+  if (role === 'senapati') return SENAPATI_NAMES[language] ?? SENAPATI_NAMES.en
   const index = ['raja', 'rani', 'mantri', 'chor', 'sipahi'].indexOf(role)
   return index < 0 ? role : ROLE_NAMES[language]?.[index] ?? ROLE_NAMES.en[index]
 }

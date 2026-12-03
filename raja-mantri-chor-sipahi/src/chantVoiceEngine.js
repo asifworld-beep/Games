@@ -1,18 +1,18 @@
 export const CHANTS = {
-  en: ['en-IN', 'Soldier, Soldier, catch the Thief!'],
+  en: ['en-IN', 'Police, Police, catch the Thief!'],
   hinglish: ['en-IN', 'Sipahi, Sipahi, Chor ko pakdo!'],
-  hi: ['hi-IN', 'सिपाही, सिपाही, चोर को पकड़ो!'],
-  bn: ['bn-IN', 'সিপাহী, সিপাহী, চোরকে ধরো!'],
-  te: ['te-IN', 'సిపాయి, సిపాయి, దొంగను పట్టుకో!'],
-  mr: ['mr-IN', 'शिपाई, शिपाई, चोराला पकडा!'],
-  ta: ['ta-IN', 'சிப்பாய், சிப்பாய், திருடனைப் பிடி!'],
-  gu: ['gu-IN', 'સિપાહી, સિપાહી, ચોરને પકડો!'],
-  kn: ['kn-IN', 'ಸಿಪಾಯಿ, ಸಿಪಾಯಿ, ಕಳ್ಳನನ್ನು ಹಿಡಿ!'],
-  ml: ['ml-IN', 'ശിപായി, ശിപായി, കള്ളനെ പിടിക്കൂ!'],
-  pa: ['pa-IN', 'ਸਿਪਾਹੀ, ਸਿਪਾਹੀ, ਚੋਰ ਨੂੰ ਫੜੋ!'],
-  or: ['or-IN', 'ସିପାହୀ, ସିପାହୀ, ଚୋରକୁ ଧର!'],
-  ur: ['ur-IN', 'سپاہی، سپاہی، چور کو پکڑو!'],
-  bho: ['hi-IN', 'सिपाही, सिपाही, चोर के पकड़ो!'],
+  hi: ['hi-IN', 'पुलिस, पुलिस, चोर को पकड़ो!'],
+  bn: ['bn-IN', 'পুলিশ, পুলিশ, চোরকে ধরো!'],
+  te: ['te-IN', 'పోలీసు, పోలీసు, దొంగను పట్టుకో!'],
+  mr: ['mr-IN', 'पोलीस, पोलीस, चोराला पकडा!'],
+  ta: ['ta-IN', 'காவலரே, காவலரே, திருடனைப் பிடி!'],
+  gu: ['gu-IN', 'પોલીસ, પોલીસ, ચોરને પકડો!'],
+  kn: ['kn-IN', 'ಪೊಲೀಸ್, ಪೊಲೀಸ್, ಕಳ್ಳನನ್ನು ಹಿಡಿ!'],
+  ml: ['ml-IN', 'പോലീസ്, പോലീസ്, കള്ളനെ പിടിക്കൂ!'],
+  pa: ['pa-IN', 'ਪੁਲਿਸ, ਪੁਲਿਸ, ਚੋਰ ਨੂੰ ਫੜੋ!'],
+  or: ['or-IN', 'ପୋଲିସ, ପୋଲିସ, ଚୋରକୁ ଧର!'],
+  ur: ['ur-IN', 'پولیس، پولیس، چور کو پکڑو!'],
+  bho: ['hi-IN', 'पुलिस, पुलिस, चोर के पकड़ो!'],
 }
 
 export const RANI_CALLS = {
@@ -74,25 +74,28 @@ export function unlockSpeech() {
       console.error('Unable to unlock speech audio:', event.error)
     }
   }
+  if (synthesis.paused) synthesis.resume()
   synthesis.speak(utterance)
   unlockedSyntheses.add(synthesis)
 }
 
-export function selectChantVoice(voices, language, role) {
+export function selectChantVoice(voices, language, role, preference = 'auto') {
   const locale = CHANTS[language]?.[0] ?? (language?.includes('-') ? language : CHANTS.en[0])
   const base = locale.split('-')[0].toLowerCase()
   const matching = voices.filter((voice) => voice.lang.toLowerCase().split('-')[0] === base)
-  const preferred = role === 'rani' ? FEMALE : ['raja', 'sipahi', 'chant'].includes(role) ? MALE : null
+  const preferred = preference === 'female' ? FEMALE : preference === 'male' ? MALE
+    : role === 'rani' ? FEMALE : ['raja', 'sipahi', 'chant'].includes(role) ? MALE : null
   const candidates = preferred ? matching.filter((voice) => preferred.test(`${voice.name ?? ''} ${voice.voiceURI ?? ''}`)) : matching
-  if (role === 'rani' && !candidates.length) {
-    const english = voices.filter((voice) => /^en-(in|gb|us)$/i.test(voice.lang) && FEMALE.test(`${voice.name ?? ''} ${voice.voiceURI ?? ''}`))
-    return english.find((voice) => /^en-in$/i.test(voice.lang)) ?? english[0]
-  }
-  if (preferred && role !== 'rani' && !candidates.length) {
-    return voices.find((voice) => /^en-(in|gb|us)$/i.test(voice.lang) && MALE.test(`${voice.name ?? ''} ${voice.voiceURI ?? ''}`))
+  if (!candidates.length && preferred === MALE) {
+    const unclassified = matching.find((voice) => !FEMALE.test(`${voice.name ?? ''} ${voice.voiceURI ?? ''}`))
+    if (unclassified) return unclassified
   }
   const choices = candidates.length ? candidates : matching
   return choices.find((voice) => voice.lang.toLowerCase() === locale.toLowerCase()) ?? choices[0]
+}
+
+export function prepareSpeechText(text) {
+  return text.replace(/[?!！？؟।॥,،;:"'“”‘’]+/gu, ' ').replace(/\s+/gu, ' ').trim()
 }
 
 export function speakChant(language, volume, onError) {
@@ -101,7 +104,7 @@ export function speakChant(language, volume, onError) {
   const voice = selectChantVoice(synthesis.getVoices(), language)
   if (!voice) return false
   const [locale, text] = CHANTS[language] ?? CHANTS.en
-  const utterance = new SpeechSynthesisUtterance(text)
+  const utterance = new window.SpeechSynthesisUtterance(prepareSpeechText(text))
   utterance.voice = voice
   utterance.lang = locale
   utterance.pitch = 1.05
@@ -119,17 +122,18 @@ export function stopChantVoice() {
   window.speechSynthesis?.cancel()
 }
 
-export function speakPhase(text, language, volume, onError, role) {
+export function speakPhase(text, language, volume, onError, role, preference = 'auto') {
   const synthesis = window.speechSynthesis
   if (!synthesis || !window.SpeechSynthesisUtterance) return null
-  const voice = selectChantVoice(availableVoices(synthesis), language, role)
-  if (!voice) return null
-  const utterance = new window.SpeechSynthesisUtterance(text)
-  utterance.voice = voice
-  utterance.lang = voice.lang
+  const voices = availableVoices(synthesis)
+  const voice = selectChantVoice(voices, language, role, preference)
+  if (!voice && voices.length > 0) return null
+  const utterance = new window.SpeechSynthesisUtterance(prepareSpeechText(text))
+  if (voice) utterance.voice = voice
+  utterance.lang = voice?.lang ?? CHANTS[language]?.[0] ?? language
   utterance.pitch = role === 'rani' ? 1.32 : role === 'raja' ? 0.85 : role === 'sipahi' ? 0.95 : 1.05
   utterance.rate = role === 'rani' ? 0.95 : role === 'raja' ? 0.92 : role === 'sipahi' ? 1 : 0.95
-  utterance.volume = volume
+  utterance.volume = Math.min(1, volume * 1.4)
   let cancel
   const done = new Promise((resolve) => {
     let finished = false
@@ -152,10 +156,11 @@ export function speakPhase(text, language, volume, onError, role) {
     utterance.onerror = (event) => {
       finish(event.error !== 'canceled' && event.error !== 'interrupted' ? event.error : null)
     }
-    timer = setTimeout(() => finish('speech-start-timeout'), 2500)
+    timer = setTimeout(() => finish('speech-start-timeout'), 6000)
   })
   pendingSpeech = { cancel }
   try {
+    if (synthesis.paused) synthesis.resume()
     synthesis.speak(utterance)
   } catch (error) {
     cancel()
@@ -164,6 +169,6 @@ export function speakPhase(text, language, volume, onError, role) {
   return done
 }
 
-export function speakRoleLine({ role, text, lang, volume, onError }) {
-  return speakPhase(text, lang, volume, onError, role.toLowerCase())
+export function speakRoleLine({ role, text, lang, volume, onError, preference }) {
+  return speakPhase(text, lang, volume, onError, role.toLowerCase(), preference)
 }

@@ -6,6 +6,7 @@ import { HumanCharacter } from './PlayerTotem.jsx'
 import { CRESTS, TABLE_STYLES, THEMES } from '../config/themes.js'
 import { LANGUAGES, getDirection, translate } from '../i18n/translations.js'
 import { MUSIC_TRACKS } from '../soundEngine.js'
+import { VOICE_SETTINGS } from '../i18n/voiceSettings.js'
 import ModeSelector from './ModeSelector.jsx'
 
 const SKIN_TONES = ['#f1c7a6', '#dba987', '#bd805e', '#925c42', '#653e30']
@@ -62,7 +63,26 @@ function CustomSelect({ label, value, options, onChange }) {
   return (
     <div className="settings-select">
       <span className="field-label">{label}</span>
-      <details ref={details} onToggle={(event) => { if (!event.currentTarget.open) setSearch('') }} onKeyDown={(event) => {
+      <details ref={details} onToggle={(event) => {
+        const element = event.currentTarget
+        if (!element.open) {
+          setSearch('')
+          return
+        }
+        requestAnimationFrame(() => {
+          if (!element.isConnected || !element.open) return
+          const body = element.closest('.settings-content')
+          const menu = element.querySelector('.settings-select-menu')
+          const options = element.querySelector('.settings-select-options')
+          const searchInput = element.querySelector('input')
+          if (!body || !menu || !options || !searchInput) return
+          options.style.maxHeight = `${Math.max(44, Math.min(192, body.clientHeight - searchInput.offsetHeight - 28))}px`
+          const bodyRect = body.getBoundingClientRect()
+          const menuRect = menu.getBoundingClientRect()
+          if (menuRect.bottom > bodyRect.bottom) body.scrollTop += menuRect.bottom - bodyRect.bottom + 4
+          if (menu.getBoundingClientRect().top < bodyRect.top) body.scrollTop -= bodyRect.top - menu.getBoundingClientRect().top + 4
+        })
+      }} onKeyDown={(event) => {
         if (event.key === 'Escape' && details.current?.open) {
           details.current.open = false
           details.current.querySelector('summary')?.focus()
@@ -114,6 +134,7 @@ function Accordion({ id, title, active, onToggle, children }) {
 export default function SettingsModal({ open, onClose, settings, updateSetting, onPlayerCountChange, playerCountDisabled, minimumPlayerCount, onActivateAudio, onResetCamera, onModeChange, modeDisabled }) {
   const t = (key) => translate(settings.language, key)
   const direction = getDirection(settings.language)
+  const [voiceLabel, autoLabel, femaleLabel, maleLabel, voiceHint] = VOICE_SETTINGS[settings.language] ?? VOICE_SETTINGS.en
   const [accordion, setAccordion] = useState(null)
   const accordionProps = (id) => ({ id, active: accordion === id, onToggle: () => setAccordion((current) => current === id ? null : id) })
 
@@ -149,11 +170,11 @@ export default function SettingsModal({ open, onClose, settings, updateSetting, 
               <section className="variant-top">
                 <span className="field-label">{t('playerVariant')}</span>
                 <div className="player-count-options" role="group" aria-label={t('playerVariant')}>
-                  {[4, 5].map((count) => (
+                  {[4, 5, 6].map((count) => (
                     <button type="button" key={count} className={`player-count-option${settings.playerCount === count ? ' selected' : ''}`}
                       aria-pressed={settings.playerCount === count} disabled={playerCountDisabled || count < minimumPlayerCount}
                       onClick={() => onPlayerCountChange(count)}>
-                      {count === 4 ? '4 Players Classic' : '5 Players Royal Court with Rani'}
+                      {t(count === 4 ? 'fourPlayers' : count === 5 ? 'fivePlayers' : 'sixPlayers')}
                     </button>
                   ))}
                 </div>
@@ -270,6 +291,11 @@ export default function SettingsModal({ open, onClose, settings, updateSetting, 
               </Accordion>
 
               <Accordion {...accordionProps('audio')} title="Audio & Graphics">
+                <label className="field-label" htmlFor="speech-voice">{voiceLabel}</label>
+                <select id="speech-voice" className="text-input" value={settings.speechVoice} onChange={(event) => updateSetting('speechVoice', event.target.value)}>
+                  <option value="auto">{autoLabel}</option><option value="female">{femaleLabel}</option><option value="male">{maleLabel}</option>
+                </select>
+                <small className="font-scale-hint">{voiceHint}</small>
                 <label className="field-label" htmlFor="volume">{t('volume')} <span>{Math.round(settings.volume * 100)}%</span></label>
                 <input id="volume" className="range-input" type="range" min="0" max="1" step="0.05" value={settings.volume} onChange={(event) => updateSetting('volume', Number(event.target.value))} />
                 <label className="field-label" htmlFor="music-volume">Music volume <span>{Math.round(settings.musicVolume * 100)}%</span></label>

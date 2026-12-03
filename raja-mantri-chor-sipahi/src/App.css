@@ -4401,6 +4401,8 @@ body {
   max-height: 12rem;
   overflow-y: auto;
   overscroll-behavior: contain;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
 }
 
 .settings-select-options button {
@@ -4636,8 +4638,26 @@ body {
 
 .variant-top .player-count-options {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
+}
+
+.game-shell .guess-options {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.game-shell .guess-option {
+  width: 100%;
+}
+
+.game-shell .guess-option > span:not(.row-avatar) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .settings-modal .variant-top .player-count-option {
@@ -5132,6 +5152,33 @@ body {
   overflow: visible;
 }
 
+.modal-load-error {
+  padding: 1.25rem;
+  color: #f0e5d0;
+}
+
+.modal-load-error h2 {
+  margin: 0 0 0.5em;
+  font-size: 1.1rem;
+}
+
+.modal-load-error p {
+  margin: 0 0 1em;
+  line-height: 1.4;
+}
+
+.modal-load-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.modal-load-actions button {
+  min-height: 44px;
+  padding: 0.45em 0.9em;
+}
+
 .player-seat .seat-avatar {
   display: grid;
   width: clamp(20px, 1.35rem, 26px);
@@ -5165,4 +5212,84 @@ body {
   .player-seat {
     max-width: 110px;
   }
+}
+
+.game-shell.has-action-dock .action-card h3 {
+  font-size: 0.9rem;
+  line-height: 1.25;
+}
+
+.game-shell.has-action-dock .result-card h3 {
+  max-width: 34ch;
+  margin-inline: auto;
+  font-size: 0.85rem;
+}
+
+.game-shell.has-action-dock .action-card .primary-button {
+  min-height: 44px;
+  padding: 0.45em 1em;
+  font-size: 0.875rem;
+}
+
+.game-shell.has-action-dock .guess-option {
+  position: relative;
+  z-index: 0;
+  min-height: 44px;
+  gap: 0.35em;
+  padding: 0.3em 0.55em;
+  border: 0;
+  background: transparent;
+  font-size: 0.85rem;
+}
+
+.game-shell.has-action-dock .guess-option::before {
+  position: absolute;
+  z-index: -1;
+  inset: 3px 2px;
+  border: 1px solid rgba(214, 183, 119, 0.35);
+  border-radius: 8px;
+  background: rgba(214, 183, 119, 0.06);
+  content: '';
+}
+
+.game-shell.has-action-dock .guess-option.selected,
+.game-shell.has-action-dock .guess-option:hover {
+  border: 0;
+  background: transparent;
+}
+
+.game-shell.has-action-dock .guess-option.selected::before,
+.game-shell.has-action-dock .guess-option:hover::before {
+  border-color: #e8c66f;
+  background: rgba(232, 198, 111, 0.2);
+}
+
+.game-shell.has-action-dock .guess-option .row-avatar {
+  width: 22px;
+  height: 22px;
+}
+
+.game-shell.has-action-dock .guess-option > svg {
+  display: none;
+}
+
+.game-shell.has-action-dock .round-scores {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px 6px;
+  font-size: 0.8rem;
+}
+
+.game-shell.has-action-dock .round-score {
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.game-shell.has-action-dock .round-score-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

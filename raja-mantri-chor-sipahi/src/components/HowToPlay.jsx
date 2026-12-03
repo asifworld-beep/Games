@@ -3,10 +3,10 @@ import { ArrowRight, Crown, Eye, Shield, Sparkles, X } from 'lucide-react'
 import { translate, translateRole } from '../i18n/translations.js'
 
 const STEPS = [
-  { title: 'step1', body: 'step1Body', icon: Sparkles, roles: [['Raja', '1000'], ['Rani', '900'], ['Mantri', '800'], ['Sipahi', '500'], ['Chor', '0']] },
-  { title: 'step2', body: 'step2Body', icon: Crown },
-  { title: 'step3', body: 'step3Body', icon: Eye },
-  { title: 'step4', body: 'step4Body', icon: Shield },
+  { title: 'step1', body: 'variantIntro', icon: Sparkles, roles: [['Raja', '1000'], ['Rani', '900'], ['Mantri', '800'], ['Senapati', '600'], ['Sipahi', '500'], ['Chor', '0']] },
+  { title: 'step2', body: 'variantReveal', icon: Crown },
+  { title: 'step3', body: 'variantInvestigation', icon: Eye },
+  { title: 'step4', body: 'variantScoring', icon: Shield },
 ]
 
 export default function HowToPlay({ open, onClose, language }) {
@@ -39,7 +39,7 @@ export default function HowToPlay({ open, onClose, language }) {
               <div><p className="eyebrow">COURTYARD GAMES</p><h2 id="guide-title">{t('guide')}</h2></div>
               <button className="icon-button" type="button" onClick={onClose} aria-label={t('close')}><X size={17} /></button>
             </header>
-            <p className="guide-intro">{t('guideIntro')}</p>
+            <p className="guide-intro">{t('variantIntro')}</p>
             <div className="guide-steps">
               {STEPS.map(({ title, body, icon: Icon, roles }, index) => (
                 <article className="guide-step" key={title}>
