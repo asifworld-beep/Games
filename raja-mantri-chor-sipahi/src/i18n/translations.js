@@ -1,5 +1,6 @@
 import { VARIANT_TRANSLATIONS } from './variantTranslations.js'
 import { ROYAL_CALLS } from './royalCalls.js'
+import { DIALOG_ERRORS } from './dialogErrors.js'
 import { CHANTS } from '../chantVoiceEngine.js'
 
 const ENGLISH = {
@@ -1357,6 +1358,8 @@ for (const [language, replacements] of Object.entries(POLICE_ROLE_NAMES)) {
 }
 
 export function translate(language, key) {
+  const errorIndex = ['dialogLoadTitle', 'dialogLoadMessage', 'dialogReload'].indexOf(key)
+  if (errorIndex !== -1) return (DIALOG_ERRORS[language] ?? DIALOG_ERRORS.en)[errorIndex]
   return TRANSLATIONS[language]?.[key] ?? ENGLISH[key] ?? key
 }
 

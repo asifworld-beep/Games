@@ -79,24 +79,23 @@ export function unlockSpeech() {
   unlockedSyntheses.add(synthesis)
 }
 
-export function selectChantVoice(voices, language, role) {
+export function selectChantVoice(voices, language, role, preference = 'auto') {
   const locale = CHANTS[language]?.[0] ?? (language?.includes('-') ? language : CHANTS.en[0])
   const base = locale.split('-')[0].toLowerCase()
   const matching = voices.filter((voice) => voice.lang.toLowerCase().split('-')[0] === base)
-  const preferred = role === 'rani' ? FEMALE : ['raja', 'sipahi', 'chant'].includes(role) ? MALE : null
+  const preferred = preference === 'female' ? FEMALE : preference === 'male' ? MALE
+    : role === 'rani' ? FEMALE : ['raja', 'sipahi', 'chant'].includes(role) ? MALE : null
   const candidates = preferred ? matching.filter((voice) => preferred.test(`${voice.name ?? ''} ${voice.voiceURI ?? ''}`)) : matching
-  if (role === 'rani' && !candidates.length) {
-    const english = voices.filter((voice) => /^en-(in|gb|us)$/i.test(voice.lang) && FEMALE.test(`${voice.name ?? ''} ${voice.voiceURI ?? ''}`))
-    return english.find((voice) => /^en-in$/i.test(voice.lang)) ?? english[0]
-  }
-  if (preferred && role !== 'rani' && !candidates.length) {
-    const nonFemale = (voice) => !FEMALE.test(`${voice.name ?? ''} ${voice.voiceURI ?? ''}`)
-    return matching.find(nonFemale)
-      ?? voices.find((voice) => /^en-(in|gb|us)$/i.test(voice.lang) && MALE.test(`${voice.name ?? ''} ${voice.voiceURI ?? ''}`))
-      ?? voices.find((voice) => /^en-(in|gb|us)$/i.test(voice.lang) && nonFemale(voice))
+  if (!candidates.length && preferred === MALE) {
+    const unclassified = matching.find((voice) => !FEMALE.test(`${voice.name ?? ''} ${voice.voiceURI ?? ''}`))
+    if (unclassified) return unclassified
   }
   const choices = candidates.length ? candidates : matching
   return choices.find((voice) => voice.lang.toLowerCase() === locale.toLowerCase()) ?? choices[0]
+}
+
+export function prepareSpeechText(text) {
+  return text.replace(/[?!！？؟।॥,،;:"'“”‘’]+/gu, ' ').replace(/\s+/gu, ' ').trim()
 }
 
 export function speakChant(language, volume, onError) {
@@ -105,7 +104,7 @@ export function speakChant(language, volume, onError) {
   const voice = selectChantVoice(synthesis.getVoices(), language)
   if (!voice) return false
   const [locale, text] = CHANTS[language] ?? CHANTS.en
-  const utterance = new SpeechSynthesisUtterance(text)
+  const utterance = new window.SpeechSynthesisUtterance(prepareSpeechText(text))
   utterance.voice = voice
   utterance.lang = locale
   utterance.pitch = 1.05
@@ -123,13 +122,13 @@ export function stopChantVoice() {
   window.speechSynthesis?.cancel()
 }
 
-export function speakPhase(text, language, volume, onError, role) {
+export function speakPhase(text, language, volume, onError, role, preference = 'auto') {
   const synthesis = window.speechSynthesis
   if (!synthesis || !window.SpeechSynthesisUtterance) return null
   const voices = availableVoices(synthesis)
-  const voice = selectChantVoice(voices, language, role)
-  if (!voice && (role === 'rani' || voices.length > 0)) return null
-  const utterance = new window.SpeechSynthesisUtterance(text)
+  const voice = selectChantVoice(voices, language, role, preference)
+  if (!voice && voices.length > 0) return null
+  const utterance = new window.SpeechSynthesisUtterance(prepareSpeechText(text))
   if (voice) utterance.voice = voice
   utterance.lang = voice?.lang ?? CHANTS[language]?.[0] ?? language
   utterance.pitch = role === 'rani' ? 1.32 : role === 'raja' ? 0.85 : role === 'sipahi' ? 0.95 : 1.05
@@ -170,6 +169,6 @@ export function speakPhase(text, language, volume, onError, role) {
   return done
 }
 
-export function speakRoleLine({ role, text, lang, volume, onError }) {
-  return speakPhase(text, lang, volume, onError, role.toLowerCase())
+export function speakRoleLine({ role, text, lang, volume, onError, preference }) {
+  return speakPhase(text, lang, volume, onError, role.toLowerCase(), preference)
 }

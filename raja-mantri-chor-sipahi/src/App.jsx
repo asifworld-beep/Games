@@ -28,6 +28,7 @@ import {
 import { THEMES } from './config/themes.js'
 import LobbyPanel from './components/LobbyPanel.jsx'
 import PlayerSeat from './components/PlayerSeat.jsx'
+import ModalErrorBoundary from './components/ModalErrorBoundary.jsx'
 import { AvatarMark } from './components/RoleIcon.jsx'
 import ChatDrawer from './components/ChatDrawer.jsx'
 import { createChatId, createChatRecord } from './chat/chatUtils.js'
@@ -315,6 +316,7 @@ function App() {
     fontScale: state.fontScale,
     fontStyle: state.fontStyle,
     volume: state.volume,
+    speechVoice: state.speechVoice,
     ambientMusic: state.ambientMusic,
     musicVolume: state.musicVolume,
     musicTrack: state.musicTrack,
@@ -703,12 +705,12 @@ function App() {
         }
         if (phase === 'rani-revealed') {
           audioEngine.current?.playRaniVoiceChime(currentSettings.volume)
-          speech = speakRoleLine({ role: 'RANI', text: calls[phase], lang: currentSettings.language, volume: currentSettings.volume, onError: onVoiceError })
+          speech = speakRoleLine({ role: 'RANI', text: calls[phase], lang: currentSettings.language, volume: currentSettings.volume, onError: onVoiceError, preference: currentSettings.speechVoice })
         } else {
-          speech = speakPhase(calls[phase], currentSettings.language, currentSettings.volume, onVoiceError, ({ 'king-revealed': 'raja', 'sipahi-revealed': 'sipahi', chant: 'chant' })[phase])
+          speech = speakPhase(calls[phase], currentSettings.language, currentSettings.volume, onVoiceError, ({ 'king-revealed': 'raja', 'sipahi-revealed': 'sipahi', chant: 'chant' })[phase], currentSettings.speechVoice)
         }
         if (phase === 'rani-revealed' && !speech) {
-          console.warn('No matching female voice is available for the Rani.')
+          console.warn('No matching voice is available for the Rani.')
           // Surface the browser's missing speech capability.
           // oxlint-disable-next-line react/set-state-in-effect
           setSpeechUnavailable(true)
@@ -1346,10 +1348,12 @@ function App() {
       </section>
       <footer className="footer-line"><span>AN OLD INDIAN COURTYARD GAME</span><span>✦ &nbsp; MAY THE WISEST WIN &nbsp; ✦</span><span>EST. SINCE FOREVER</span></footer>
 
-      <Suspense fallback={null}>
-        {settingsOpen && <SettingsModal open onClose={() => setSettingsOpen(false)} settings={settings} updateSetting={updateSetting} onPlayerCountChange={selectPlayerCount} playerCountDisabled={isRemoteClient} minimumPlayerCount={settings.mode === 'online' && roomInfo?.isHost ? roomInfo.players.length : 0} onActivateAudio={activateAudio} onResetCamera={() => setCameraResetKey((value) => value + 1)} onModeChange={(mode) => updateLobbySetting('mode', mode)} modeDisabled={displayGame.phase !== 'lobby'} />}
-        {guideOpen && <HowToPlay open onClose={() => setGuideOpen(false)} language={settings.language} />}
-      </Suspense>
+      {settingsOpen && <ModalErrorBoundary title={t('dialogLoadTitle')} message={t('dialogLoadMessage')} closeLabel={t('close')} reloadLabel={t('dialogReload')} onClose={() => setSettingsOpen(false)}>
+        <Suspense fallback={null}><SettingsModal open onClose={() => setSettingsOpen(false)} settings={settings} updateSetting={updateSetting} onPlayerCountChange={selectPlayerCount} playerCountDisabled={isRemoteClient} minimumPlayerCount={settings.mode === 'online' && roomInfo?.isHost ? roomInfo.players.length : 0} onActivateAudio={activateAudio} onResetCamera={() => setCameraResetKey((value) => value + 1)} onModeChange={(mode) => updateLobbySetting('mode', mode)} modeDisabled={displayGame.phase !== 'lobby'} /></Suspense>
+      </ModalErrorBoundary>}
+      {guideOpen && <ModalErrorBoundary title={t('dialogLoadTitle')} message={t('dialogLoadMessage')} closeLabel={t('close')} reloadLabel={t('dialogReload')} onClose={() => setGuideOpen(false)}>
+        <Suspense fallback={null}><HowToPlay open onClose={() => setGuideOpen(false)} language={settings.language} /></Suspense>
+      </ModalErrorBoundary>}
       {scoreboardOpen && (
         <div className="leaderboard-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setScoreboardOpen(false) }}>
           <section id="leaderboard-dialog" className="scoreboard-panel" role="dialog" aria-modal="true" aria-labelledby="leaderboard-title">

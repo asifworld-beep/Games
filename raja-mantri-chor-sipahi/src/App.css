@@ -4401,6 +4401,8 @@ body {
   max-height: 12rem;
   overflow-y: auto;
   overscroll-behavior: contain;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
 }
 
 .settings-select-options button {
@@ -5148,6 +5150,33 @@ body {
 .game-shell .chat-panel .chat-quick-strip .chat-quick-chips {
   flex: none;
   overflow: visible;
+}
+
+.modal-load-error {
+  padding: 1.25rem;
+  color: #f0e5d0;
+}
+
+.modal-load-error h2 {
+  margin: 0 0 0.5em;
+  font-size: 1.1rem;
+}
+
+.modal-load-error p {
+  margin: 0 0 1em;
+  line-height: 1.4;
+}
+
+.modal-load-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.modal-load-actions button {
+  min-height: 44px;
+  padding: 0.45em 0.9em;
 }
 
 .player-seat .seat-avatar {

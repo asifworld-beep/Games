@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { getDirection, LANGUAGES, translate, translateRole } from './translations.js'
 import { VARIANT_TRANSLATIONS } from './variantTranslations.js'
+import { VOICE_SETTINGS } from './voiceSettings.js'
+import { DIALOG_ERRORS } from './dialogErrors.js'
 
 test('exposes all requested Indian languages and RTL direction for Urdu', () => {
   assert.equal(LANGUAGES.length, 14)
@@ -60,6 +62,8 @@ test('all supported languages have labels for the five courtyard themes', () => 
 test('all supported languages include the new variant rules and commander role', () => {
   for (const { id } of LANGUAGES) {
     assert.equal(VARIANT_TRANSLATIONS[id]?.length, 5)
+    assert.equal(VOICE_SETTINGS[id]?.length, 5)
+    assert.equal(DIALOG_ERRORS[id]?.length, 3)
     for (const key of ['variantIntro', 'variantReveal', 'variantInvestigation', 'variantScoring', 'sixPlayers']) {
       assert.notEqual(translate(id, key), key, `${id} is missing ${key}`)
     }
