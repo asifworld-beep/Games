@@ -29,7 +29,12 @@ test('phase speech completes only when the utterance finishes', async () => {
     spoken.onend()
     await done
     assert.equal(finished, true)
-    assert.equal(speakPhase('chant', 'ta', 0.5, () => {}), null)
+    const fallback = speakPhase('chant', 'ta', 0.5, () => {})
+    assert.ok(fallback)
+    assert.equal(spoken.lang, 'ta-IN')
+    assert.equal(spoken.voice, undefined)
+    spoken.onend()
+    await fallback
   } finally {
     delete globalThis.window
   }
@@ -177,18 +182,22 @@ test('female-only language voices remain usable and preferences never select a d
   }
 })
 
-test('unsupported language does not queue a mismatched voice', () => {
-  const spoken = []
+test('unsupported language falls back to the device default without selecting a mismatched voice', async () => {
+  let spoken
   globalThis.window = {
     SpeechSynthesisUtterance: class {},
     speechSynthesis: {
       getVoices: () => [{ lang: 'en-US', name: 'Male David' }],
-      speak: (utterance) => spoken.push(utterance),
+      speak: (utterance) => { spoken = utterance },
     },
   }
   try {
-    assert.equal(speakPhase(CHANTS.hi[1], 'hi', 0.5, () => {}, 'chant'), null)
-    assert.deepEqual(spoken, [])
+    const done = speakPhase(CHANTS.hi[1], 'hi', 0.5, () => {}, 'chant')
+    assert.ok(done)
+    assert.equal(spoken.lang, 'hi-IN')
+    assert.equal(spoken.voice, undefined)
+    spoken.onend()
+    await done
   } finally {
     delete globalThis.window
   }

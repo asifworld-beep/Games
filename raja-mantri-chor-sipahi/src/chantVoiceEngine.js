@@ -127,7 +127,6 @@ export function speakPhase(text, language, volume, onError, role, preference = '
   if (!synthesis || !window.SpeechSynthesisUtterance) return null
   const voices = availableVoices(synthesis)
   const voice = selectChantVoice(voices, language, role, preference)
-  if (!voice && voices.length > 0) return null
   const utterance = new window.SpeechSynthesisUtterance(prepareSpeechText(text))
   if (voice) utterance.voice = voice
   utterance.lang = voice?.lang ?? CHANTS[language]?.[0] ?? language

@@ -44,6 +44,22 @@ test('multiplayer reveals only the accused before the remaining suspect', () => 
   assert.ok(message.game.players.every(({ score, roundPoints }) => score === 0 && roundPoints === 0))
 })
 
+test('online rooms fail fast with a clear message on insecure non-local origins', async () => {
+  const originalWindow = globalThis.window
+  globalThis.window = { isSecureContext: false }
+  try {
+    const manager = new MultiplayerManager()
+    await assert.rejects(
+      manager.joinRoom('ABC123', { name: 'Guest' }),
+      /Online rooms require HTTPS/,
+    )
+    assert.equal(manager.peer, null)
+  } finally {
+    if (originalWindow === undefined) delete globalThis.window
+    else globalThis.window = originalWindow
+  }
+})
+
 test('six-player online states keep every unaccused suspect role private', () => {
     const players = Array.from({ length: 6 }, (_, index) => ({ id: `p${index}`, name: `P${index}`, human: false }))
     const roles = { raja: 'p0', rani: 'p1', mantri: 'p2', senapati: 'p3', sipahi: 'p4', chor: 'p5' }

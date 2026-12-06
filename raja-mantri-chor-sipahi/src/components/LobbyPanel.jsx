@@ -9,6 +9,7 @@ export default function LobbyPanel({
   onStart,
   roomInfo,
   roomStatus,
+  roomConnecting,
   roomError,
   onCreateRoom,
   onJoinRoom,
@@ -68,7 +69,7 @@ export default function LobbyPanel({
           <p className="online-notice">{t('onlineNotice')}</p>
           {!roomInfo && !isRemoteClient && (
             <>
-              <button className="secondary-button" type="button" onClick={onCreateRoom}><Link size={15} /> {t('createRoom')}</button>
+              <button className="secondary-button" type="button" disabled={roomConnecting} onClick={onCreateRoom}><Link size={15} /> {t('createRoom')}</button>
               <div className="join-room-row">
                 <input
                   className="text-input"
@@ -78,7 +79,7 @@ export default function LobbyPanel({
                   value={roomCodeInput}
                   onChange={(event) => setRoomCodeInput(event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
                 />
-                <button className="secondary-button" type="button" disabled={roomCodeInput.length !== 6} onClick={() => onJoinRoom(roomCodeInput)}>{t('joinRoom')}</button>
+                <button className="secondary-button" type="button" disabled={roomConnecting || roomCodeInput.length !== 6} onClick={() => onJoinRoom(roomCodeInput)}>{t('joinRoom')}</button>
               </div>
             </>
           )}
