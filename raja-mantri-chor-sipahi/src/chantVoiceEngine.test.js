@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { CHANTS, RANI_CALLS, prepareSpeechText, prepareSpeechVoices, selectChantVoice, speakChant, speakPhase, speakRoleLine, unlockSpeech, stopChantVoice } from './chantVoiceEngine.js'
+import { CHANTS, RANI_CALLS, bundledVoiceover, prepareSpeechText, prepareSpeechVoices, selectChantVoice, speakBundledVoiceover, speakChant, speakPhase, speakRoleLine, unlockSpeech, stopChantVoice } from './chantVoiceEngine.js'
 import { ROYAL_CALLS } from './i18n/royalCalls.js'
 import { LANGUAGES } from './i18n/translations.js'
+import { getChatCopy } from './i18n/chatTranslations.js'
 
 test('every supported language has a chant and selects its regional voice', () => {
   for (const { id } of LANGUAGES) {
@@ -32,7 +33,7 @@ test('phase speech completes only when the utterance finishes', async () => {
     const fallback = speakPhase('chant', 'ta', 0.5, () => {})
     assert.ok(fallback)
     assert.equal(spoken.lang, 'ta-IN')
-    assert.equal(spoken.voice, undefined)
+    assert.equal(spoken.voice.lang, 'en-IN')
     spoken.onend()
     await fallback
   } finally {
@@ -87,7 +88,8 @@ test('speech uses the matching language, volume and pacing', () => {
     assert.equal(spoken.volume, 0.4)
     assert.equal(spoken.rate, 0.95)
     assert.equal(spoken.pitch, 1.05)
-    assert.equal(speakChant('ta', 0.4, () => {}), false)
+    assert.equal(speakChant('ta', 0.4, () => {}), true)
+    assert.equal(spoken.voice, voice)
   } finally {
     delete globalThis.window
     delete globalThis.SpeechSynthesisUtterance
@@ -122,6 +124,8 @@ test('spoken lines retain words and script but do not speak punctuation', () => 
   assert.equal(prepareSpeechText('Police, Police, catch the Thief!'), 'Police Police catch the Thief')
   assert.equal(prepareSpeechText('मेरा पुलिसवाला कौन है?'), 'मेरा पुलिसवाला कौन है')
   assert.equal(prepareSpeechText('پولیس، پولیس، چور کو پکڑو!'), 'پولیس پولیس چور کو پکڑو')
+  assert.equal(prepareSpeechText('A fine guess… for the Thief!'), 'A fine guess for the Thief')
+  assert.equal(prepareSpeechText('I got away! 😅'), 'I got away')
 })
 
 test('never substitutes an English voice for non-English text', () => {
@@ -157,6 +161,39 @@ test('every language queues its full chant using a matching voice', async () => 
   }
 })
 
+test('caught and escaped result calls are localized and queued for every language', async () => {
+  for (const { id } of LANGUAGES) {
+    let spoken
+    const locale = CHANTS[id]?.[0] ?? 'en-IN'
+    globalThis.window = {
+      SpeechSynthesisUtterance: class { constructor(value) { this.text = value } },
+      speechSynthesis: {
+        getVoices: () => [{ lang: locale, name: 'Regional voice' }],
+        speak: (utterance) => { spoken = utterance },
+      },
+    }
+    try {
+      const copy = getChatCopy(id)
+      assert.ok(copy.catchReaction)
+      assert.ok(copy.escapeGloat)
+      const caught = speakPhase(copy.catchReaction, id, 0.5, () => {}, 'result')
+      assert.ok(caught, id)
+      assert.equal(spoken.lang, locale)
+      assert.equal(spoken.text, prepareSpeechText(copy.catchReaction))
+      spoken.onend()
+      await caught
+
+      const escaped = speakPhase(copy.escapeGloat, id, 0.5, () => {}, 'result')
+      assert.ok(escaped, id)
+      assert.equal(spoken.text, prepareSpeechText(copy.escapeGloat))
+      spoken.onend()
+      await escaped
+    } finally {
+      delete globalThis.window
+    }
+  }
+})
+
 test('female-only language voices remain usable and preferences never select a different language', async () => {
   for (const { id } of LANGUAGES) {
     let spoken
@@ -182,7 +219,7 @@ test('female-only language voices remain usable and preferences never select a d
   }
 })
 
-test('unsupported language falls back to the device default without selecting a mismatched voice', async () => {
+test('unsupported language uses an installed fallback voice', async () => {
   let spoken
   globalThis.window = {
     SpeechSynthesisUtterance: class {},
@@ -195,9 +232,33 @@ test('unsupported language falls back to the device default without selecting a 
     const done = speakPhase(CHANTS.hi[1], 'hi', 0.5, () => {}, 'chant')
     assert.ok(done)
     assert.equal(spoken.lang, 'hi-IN')
-    assert.equal(spoken.voice, undefined)
+    assert.equal(spoken.voice.name, 'Male David')
     spoken.onend()
     await done
+  } finally {
+    delete globalThis.window
+  }
+})
+
+test('missing regional voices use an installed fallback voice', async () => {
+  let spoken
+  const fallback = { lang: 'en-IN', name: 'Rishi', default: true }
+  globalThis.window = {
+    SpeechSynthesisUtterance: class {},
+    speechSynthesis: {
+      getVoices: () => [fallback],
+      speak: (utterance) => { spoken = utterance },
+    },
+  }
+  try {
+    for (const language of ['bn', 'te', 'mr', 'gu', 'kn', 'ml', 'pa', 'or', 'ur']) {
+      const done = speakPhase(CHANTS[language][1], language, 0.5, () => {}, 'chant')
+      assert.ok(done, language)
+      assert.equal(spoken.voice, fallback, language)
+      assert.equal(spoken.lang, CHANTS[language][0], language)
+      spoken.onend()
+      await done
+    }
   } finally {
     delete globalThis.window
   }
@@ -278,6 +339,7 @@ test('stalled speech reports an error and completes so chant fallback can play',
   try {
     const done = speakPhase('chant', 'en', 0.5, (error) => errors.push(error), 'chant')
     timeout()
+    timeout()
     await done
     assert.deepEqual(errors, ['speech-start-timeout'])
     assert.equal(cancelled, 1)
@@ -285,6 +347,61 @@ test('stalled speech reports an error and completes so chant fallback can play',
   } finally {
     globalThis.setTimeout = originalSetTimeout
     globalThis.clearTimeout = originalClearTimeout
+    delete globalThis.window
+  }
+})
+
+test('a late old timeout does not cancel a newer queued utterance', async () => {
+  const originalSetTimeout = globalThis.setTimeout
+  const originalClearTimeout = globalThis.clearTimeout
+  const timers = []
+  let cancelled = 0
+  const spoken = []
+  globalThis.setTimeout = (callback) => { timers.push(callback); return timers.length }
+  globalThis.clearTimeout = () => {}
+  globalThis.window = {
+    SpeechSynthesisUtterance: class {},
+    speechSynthesis: {
+      getVoices: () => [{ lang: 'en-IN', name: 'Male Ravi' }],
+      speak: (utterance) => spoken.push(utterance),
+      cancel: () => { cancelled += 1 },
+    },
+  }
+  try {
+    const oldDone = speakPhase('old chant', 'en', 0.5, () => {}, 'chant')
+    const oldTimeout = timers.shift()
+    const newDone = speakPhase('new chant', 'en', 0.5, () => {}, 'chant')
+    oldTimeout()
+    assert.equal(cancelled, 1)
+    assert.equal(spoken.length, 2)
+    spoken[1].onend()
+    await Promise.all([oldDone, newDone])
+  } finally {
+    stopChantVoice()
+    globalThis.setTimeout = originalSetTimeout
+    globalThis.clearTimeout = originalClearTimeout
+    delete globalThis.window
+  }
+})
+
+test('bundled voiceover uses a locale asset and audio playback', async () => {
+  globalThis.window = {
+    Audio: class {
+      constructor(source) { this.src = source; this.volume = 1 }
+      play() { return Promise.resolve() }
+      pause() {}
+    },
+  }
+  try {
+    for (const { id } of LANGUAGES) {
+      const source = bundledVoiceover(id, 'chant')
+      assert.equal(source.startsWith('/voiceover/'), true, id)
+      assert.equal(source.includes(`${id}-chant.`), true, id)
+      const done = speakBundledVoiceover(id, 'chant', 0.5, () => {})
+      assert.ok(done, id)
+    }
+  } finally {
+    stopChantVoice()
     delete globalThis.window
   }
 })

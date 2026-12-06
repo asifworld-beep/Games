@@ -24,9 +24,9 @@ class Node {
 }
 
 class Context {
-  constructor() { this.currentTime = 0; this.sampleRate = 100; this.destination = {}; this.state = 'running' }
+  constructor() { this.currentTime = 0; this.sampleRate = 100; this.destination = {}; this.state = 'running'; this.oscillatorCount = 0 }
   createGain() { return new Node() }
-  createOscillator() { return new Node() }
+  createOscillator() { this.oscillatorCount += 1; return new Node() }
   createBufferSource() { return new Node() }
   createBiquadFilter() { return new Node() }
   createBuffer() { return { getChannelData: () => new Float32Array(200) } }
@@ -78,6 +78,19 @@ test('music volume and ducking are independent of effects and restore the latest
     assert.ok(engine.music.output.gain.events.some((event) => event[1] === 0.42 && event[2] === 1))
     assert.ok(engine.music.output.gain.events.some((event) => event[1] === 0.7 && event[2] === 4))
     await engine.close()
+  } finally {
+    globalThis.window = previousWindow
+  }
+})
+
+test('the escaped-thief result creates an audible descending audience groan', () => {
+  const previousWindow = globalThis.window
+  globalThis.window = { AudioContext: Context, setInterval: () => 1, clearInterval: () => {} }
+  try {
+    const engine = new SoundEngine()
+    engine.play('audience-groan', 0.8)
+    assert.ok(engine.master.gain.events.some((event) => event[1] === 0.8))
+    assert.equal(engine.context.oscillatorCount, 5)
   } finally {
     globalThis.window = previousWindow
   }

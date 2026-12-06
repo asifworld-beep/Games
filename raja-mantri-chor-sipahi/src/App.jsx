@@ -38,7 +38,7 @@ import { ROYAL_CALLS } from './i18n/royalCalls.js'
 import { MultiplayerManager } from './network/multiplayerManager.js'
 import { useGameStore } from './store/useGameStore.js'
 import { SoundEngine } from './soundEngine.js'
-import { CHANTS, RANI_CALLS, prepareSpeechVoices, speakPhase, speakRoleLine, stopChantVoice, unlockSpeech } from './chantVoiceEngine.js'
+import { CHANTS, RANI_CALLS, prepareSpeechVoices, speakBundledVoiceover, speakPhase, speakRoleLine, stopChantVoice, unlockSpeech } from './chantVoiceEngine.js'
 import { createRoundSequence } from './roundSequence.js'
 import { useShallow } from 'zustand/react/shallow'
 import './App.css'
@@ -693,6 +693,9 @@ function App() {
       'rani-revealed': displayPlayerCount === 5 && queenId ? RANI_CALLS[currentSettings.language] ?? RANI_CALLS.en : null,
       'sipahi-revealed': (ROYAL_CALLS[currentSettings.language] ?? ROYAL_CALLS.en)[1],
       chant: (CHANTS[currentSettings.language] ?? CHANTS.en)[1],
+      'reveal-accused': displayGame.guessWasCorrect
+        ? getChatCopy(currentSettings.language).catchReaction
+        : getChatCopy(currentSettings.language).escapeGloat,
     }
     let active = true
     let speech = null
@@ -703,12 +706,27 @@ function App() {
           console.error('Unable to speak the royal call:', error)
           if (active) setSpeechUnavailable(true)
           if (active && phase === 'chant') audioEngine.current?.playChant(currentSettings.volume, true)
+          if (active && phase === 'rani-revealed') audioEngine.current?.playRaniVoiceChime(currentSettings.volume)
+          if (active && ['king-revealed', 'sipahi-revealed'].includes(phase)) audioEngine.current?.play('king-call', currentSettings.volume)
+          if (active && phase === 'reveal-accused') audioEngine.current?.play(displayGame.guessWasCorrect ? 'cage' : 'audience-groan', currentSettings.volume)
         }
-        if (phase === 'rani-revealed') {
-          audioEngine.current?.playRaniVoiceChime(currentSettings.volume)
-          speech = speakRoleLine({ role: 'RANI', text: calls[phase], lang: currentSettings.language, volume: currentSettings.volume, onError: onVoiceError, preference: currentSettings.speechVoice })
-        } else {
-          speech = speakPhase(calls[phase], currentSettings.language, currentSettings.volume, onVoiceError, ({ 'king-revealed': 'raja', 'sipahi-revealed': 'sipahi', chant: 'chant' })[phase], currentSettings.speechVoice)
+        const bundledKind = ({
+          'king-revealed': 'king',
+          'rani-revealed': 'rani',
+          'sipahi-revealed': 'sipahi',
+          chant: 'chant',
+          'reveal-accused': displayGame.guessWasCorrect ? 'caught' : 'escaped',
+        })[phase]
+        if (bundledKind) {
+          speech = speakBundledVoiceover(currentSettings.language, bundledKind, currentSettings.volume, onVoiceError)
+        }
+        if (!speech) {
+          if (phase === 'rani-revealed') {
+            audioEngine.current?.playRaniVoiceChime(currentSettings.volume)
+            speech = speakRoleLine({ role: 'RANI', text: calls[phase], lang: currentSettings.language, volume: currentSettings.volume, onError: onVoiceError, preference: currentSettings.speechVoice })
+          } else {
+            speech = speakPhase(calls[phase], currentSettings.language, currentSettings.volume, onVoiceError, ({ 'king-revealed': 'raja', 'sipahi-revealed': 'sipahi', chant: 'chant' })[phase], currentSettings.speechVoice)
+          }
         }
         if (phase === 'rani-revealed' && !speech) {
           console.warn('No matching voice is available for the Rani.')
@@ -720,13 +738,18 @@ function App() {
           console.warn('No suitable voice is available for this language.')
           // oxlint-disable-next-line react/set-state-in-effect
           setSpeechUnavailable(true)
+          if (['king-revealed', 'sipahi-revealed'].includes(phase)) audioEngine.current?.play('king-call', currentSettings.volume)
+          if (phase === 'reveal-accused') audioEngine.current?.play(displayGame.guessWasCorrect ? 'cage' : 'audience-groan', currentSettings.volume)
         }
-        if (phase === 'chant') audioEngine.current?.playChant(currentSettings.volume, !speech)
+        if (phase === 'chant' && !bundledKind) audioEngine.current?.playChant(currentSettings.volume, !speech)
       } catch (error) {
         console.error('Unable to start the royal call.', error)
         // oxlint-disable-next-line react/set-state-in-effect
         setSpeechUnavailable(true)
         if (phase === 'chant') audioEngine.current?.playChant(currentSettings.volume, true)
+        if (phase === 'rani-revealed') audioEngine.current?.playRaniVoiceChime(currentSettings.volume)
+        if (['king-revealed', 'sipahi-revealed'].includes(phase)) audioEngine.current?.play('king-call', currentSettings.volume)
+        if (phase === 'reveal-accused') audioEngine.current?.play(displayGame.guessWasCorrect ? 'cage' : 'audience-groan', currentSettings.volume)
       }
     }
     const key = `${displayGame.sequenceId}:${phase}`
@@ -783,7 +806,7 @@ function App() {
       stopChantVoice()
       audioEngine.current?.stopChant()
     }
-  }, [displayGame.phase, displayGame.roundNumber, displayGame.sequenceId, displayGame.privatePeekOpen, activeRevealPlayer, displayPlayerCount, queenId, sipahiIsHuman, settings.mode, roomInfo?.isHost])
+  }, [displayGame.phase, displayGame.roundNumber, displayGame.sequenceId, displayGame.privatePeekOpen, activeRevealPlayer, displayPlayerCount, queenId, sipahiIsHuman, displayGame.guessWasCorrect, settings.mode, roomInfo?.isHost])
 
   useEffect(() => {
     const chorId = game.roles?.[ROLE.CHOR]
@@ -881,7 +904,7 @@ function App() {
       if (displayGame.phase === 'reveal-king') playSound('reveal')
       else if (['king-revealed', 'rani-revealed', 'sipahi-revealed'].includes(displayGame.phase)) playSound('king-call')
       else if (displayGame.phase === 'guess') playSound('scroll')
-      else if (displayGame.phase === 'reveal-accused') playSound(displayGame.guessWasCorrect ? 'cage' : 'coins')
+      else if (displayGame.phase === 'reveal-accused') playSound(displayGame.guessWasCorrect ? 'cage' : 'audience-groan')
     }, 0)
     return () => window.clearTimeout(timer)
   }, [displayGame.phase, displayGame.guessWasCorrect, displayGame.roundNumber, playSound])
