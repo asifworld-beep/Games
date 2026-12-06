@@ -59,7 +59,15 @@ function availableVoices(synthesis) {
 }
 
 export function prepareSpeechVoices() {
-  if (window.speechSynthesis) availableVoices(window.speechSynthesis)
+  if (!window.speechSynthesis) return
+  const synthesis = window.speechSynthesis
+  const voices = availableVoices(synthesis)
+  
+  if (!voices.length && synthesis.addEventListener) {
+    synthesis.addEventListener('voiceschanged', () => {
+      availableVoices(synthesis)
+    }, { once: true })
+  }
 }
 
 export function unlockSpeech() {
@@ -80,18 +88,39 @@ export function unlockSpeech() {
 }
 
 export function selectChantVoice(voices, language, role, preference = 'auto') {
+  if (!voices.length) {
+    console.warn('No voices available at all')
+    return null
+  }
   const locale = CHANTS[language]?.[0] ?? (language?.includes('-') ? language : CHANTS.en[0])
   const base = locale.split('-')[0].toLowerCase()
   const matching = voices.filter((voice) => voice.lang.toLowerCase().split('-')[0] === base)
-  const preferred = preference === 'female' ? FEMALE : preference === 'male' ? MALE
-    : role === 'rani' ? FEMALE : ['raja', 'sipahi', 'chant'].includes(role) ? MALE : null
-  const candidates = preferred ? matching.filter((voice) => preferred.test(`${voice.name ?? ''} ${voice.voiceURI ?? ''}`)) : matching
-  if (!candidates.length && preferred === MALE) {
-    const unclassified = matching.find((voice) => !FEMALE.test(`${voice.name ?? ''} ${voice.voiceURI ?? ''}`))
-    if (unclassified) return unclassified
+  
+  if (matching.length) {
+    const preferred = preference === 'female' ? FEMALE : preference === 'male' ? MALE
+      : role === 'rani' ? FEMALE : ['raja', 'sipahi', 'chant'].includes(role) ? MALE : null
+    const candidates = preferred ? matching.filter((voice) => preferred.test(`${voice.name ?? ''} ${voice.voiceURI ?? ''}`)) : matching
+    if (!candidates.length && preferred === MALE) {
+      const unclassified = matching.find((voice) => !FEMALE.test(`${voice.name ?? ''} ${voice.voiceURI ?? ''}`))
+      if (unclassified) return unclassified
+    }
+    const choices = candidates.length ? candidates : matching
+    return choices.find((voice) => voice.lang.toLowerCase() === locale.toLowerCase()) ?? choices[0]
   }
-  const choices = candidates.length ? candidates : matching
-  return choices.find((voice) => voice.lang.toLowerCase() === locale.toLowerCase()) ?? choices[0]
+
+  console.warn(`No voices found for language ${language} (locale: ${locale}). Available languages:`, voices.map(v => v.lang).join(', '))
+  
+  // Fallback strategies
+  // Try English
+  const enVoices = voices.filter((v) => v.lang.toLowerCase().startsWith('en'))
+  if (enVoices.length) {
+    console.log(`Using English voice as fallback for ${language}`)
+    return enVoices[0]
+  }
+  
+  // Use any available voice
+  console.log(`Using first available voice: ${voices[0].lang}`)
+  return voices[0]
 }
 
 export function prepareSpeechText(text) {
@@ -100,20 +129,39 @@ export function prepareSpeechText(text) {
 
 export function speakChant(language, volume, onError) {
   const synthesis = window.speechSynthesis
-  if (!synthesis || !window.SpeechSynthesisUtterance) return false
-  const voice = selectChantVoice(synthesis.getVoices(), language)
-  if (!voice) return false
+  if (!synthesis || !window.SpeechSynthesisUtterance) {
+    console.warn('Speech synthesis not available')
+    return false
+  }
+  const voices = synthesis.getVoices()
+  if (!voices.length) {
+    console.warn('No voices loaded yet')
+    return false
+  }
+  const voice = selectChantVoice(voices, language)
+  if (!voice) {
+    console.warn(`No voice found for language: ${language}`)
+    return false
+  }
   const [locale, text] = CHANTS[language] ?? CHANTS.en
   const utterance = new window.SpeechSynthesisUtterance(prepareSpeechText(text))
   utterance.voice = voice
   utterance.lang = locale
   utterance.pitch = 1.05
   utterance.rate = 0.95
-  utterance.volume = volume
+  utterance.volume = Math.max(0.5, Math.min(1, volume))
   utterance.onerror = (event) => {
+    console.error('Speech synthesis error:', event.error)
     if (event.error !== 'canceled' && event.error !== 'interrupted') onError(event.error)
   }
-  synthesis.speak(utterance)
+  try {
+    if (synthesis.paused) synthesis.resume()
+    synthesis.speak(utterance)
+    console.log(`Speaking chant in ${language} with volume ${utterance.volume}`)
+  } catch (error) {
+    console.error('Failed to speak chant:', error)
+    return false
+  }
   return true
 }
 
@@ -124,15 +172,26 @@ export function stopChantVoice() {
 
 export function speakPhase(text, language, volume, onError, role, preference = 'auto') {
   const synthesis = window.speechSynthesis
-  if (!synthesis || !window.SpeechSynthesisUtterance) return null
+  if (!synthesis || !window.SpeechSynthesisUtterance) {
+    console.warn('Speech synthesis API not available')
+    return null
+  }
   const voices = availableVoices(synthesis)
+  if (!voices.length) {
+    console.warn('No voices loaded')
+    return null
+  }
   const voice = selectChantVoice(voices, language, role, preference)
+  if (!voice) {
+    console.warn(`No voice found for language: ${language}, role: ${role}`)
+    return null
+  }
   const utterance = new window.SpeechSynthesisUtterance(prepareSpeechText(text))
-  if (voice) utterance.voice = voice
-  utterance.lang = voice?.lang ?? CHANTS[language]?.[0] ?? language
+  utterance.voice = voice
+  utterance.lang = voice.lang
   utterance.pitch = role === 'rani' ? 1.32 : role === 'raja' ? 0.85 : role === 'sipahi' ? 0.95 : 1.05
   utterance.rate = role === 'rani' ? 0.95 : role === 'raja' ? 0.92 : role === 'sipahi' ? 1 : 0.95
-  utterance.volume = Math.min(1, volume * 1.4)
+  utterance.volume = Math.max(0.6, Math.min(1, volume * 1.2))
   let cancel
   const done = new Promise((resolve) => {
     let finished = false
@@ -148,20 +207,30 @@ export function speakPhase(text, language, volume, onError, role, preference = '
     }
     cancel = () => finish()
     utterance.onstart = () => {
+      console.log(`Speech started for role: ${role}`)
       clearTimeout(timer)
       timer = setTimeout(() => finish('speech-timeout'), 20000)
     }
-    utterance.onend = () => finish()
+    utterance.onend = () => {
+      console.log(`Speech ended for role: ${role}`)
+      finish()
+    }
     utterance.onerror = (event) => {
+      console.error(`Speech error for role ${role}:`, event.error)
       finish(event.error !== 'canceled' && event.error !== 'interrupted' ? event.error : null)
     }
     timer = setTimeout(() => finish('speech-start-timeout'), 6000)
   })
   pendingSpeech = { cancel }
   try {
-    if (synthesis.paused) synthesis.resume()
+    if (synthesis.paused) {
+      console.log('Resuming speech synthesis')
+      synthesis.resume()
+    }
+    console.log(`Speaking phase: ${role}, volume: ${utterance.volume}, text: "${prepareSpeechText(text).substring(0, 50)}..."`)
     synthesis.speak(utterance)
   } catch (error) {
+    console.error('Failed to speak phase:', error)
     cancel()
     throw error
   }
