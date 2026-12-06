@@ -158,6 +158,7 @@ function ActionMessage({ game, currentPlayerId, onStart, onReveal, onSelect, onG
         onStart={onStart}
         roomInfo={game.roomInfo}
         roomStatus={game.roomStatus}
+        roomConnecting={game.roomStatus === 'connecting'}
         roomError={game.roomError}
         onCreateRoom={game.onCreateRoom}
         onJoinRoom={game.onJoinRoom}
@@ -1029,6 +1030,9 @@ function App() {
   const createRoom = useCallback(async () => {
     activateAudio()
     resetChat()
+    setRoomInfo(null)
+    setRemoteGame(null)
+    setLocalPeerId(null)
     setRoomError('')
     setRoomStatus('connecting')
     try {
@@ -1036,6 +1040,7 @@ function App() {
       setRoomStatus('hosting')
     } catch (error) {
       console.error('Unable to create the multiplayer room.', error)
+      await managerRef.current?.close()
       setRoomStatus('idle')
       setRoomError(error.message || 'Could not create a room. Try again.')
     }
@@ -1044,6 +1049,9 @@ function App() {
   const joinRoom = useCallback(async (code) => {
     activateAudio()
     resetChat()
+    setRoomInfo(null)
+    setRemoteGame(null)
+    setLocalPeerId(null)
     setRoomError('')
     setRoomStatus('connecting')
     try {
@@ -1051,6 +1059,7 @@ function App() {
       setRoomStatus('connected')
     } catch (error) {
       console.error('Unable to join the multiplayer room.', error)
+      await managerRef.current?.close()
       setRoomStatus('idle')
       setRoomError(error.message || 'Could not join that room. Check the code.')
     }

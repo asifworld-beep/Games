@@ -4,6 +4,28 @@ import { INVESTIGATOR_ROLE, SUSPECT_ROLES } from '../game.js'
 
 const ROOM_PREFIX = 'rmcs-'
 
+function assertSecureOrigin() {
+  if (typeof window !== 'undefined' && window.isSecureContext === false) {
+    throw new Error('Online rooms require HTTPS. Open the game from a secure (https://) address.')
+  }
+}
+
+function peerErrorMessage(error, fallback) {
+  if (error?.type === 'peer-unavailable') {
+    return 'That room is not active. Check the code and make sure the host is still online.'
+  }
+  if (error?.type === 'unavailable-id') {
+    return 'That room code is already in use. Create a new room and share its code.'
+  }
+  if (error?.type === 'network' || error?.type === 'server-error') {
+    return 'Could not reach the PeerJS signaling service. Check your internet connection and try again.'
+  }
+  if (error?.type === 'webrtc') {
+    return 'The devices could not establish a peer-to-peer link. Check that the network allows WebRTC.'
+  }
+  return error?.message || fallback
+}
+
 function safePlayerIdentity(player, id) {
   const name = typeof player?.name === 'string' ? player.name.trim().slice(0, 32) : ''
   const color = typeof player?.color === 'string' && /^#[\da-f]{6}$/i.test(player.color)
@@ -41,6 +63,7 @@ export class MultiplayerManager {
   }
 
   async createRoom(player) {
+    assertSecureOrigin()
     await this.close()
     this.closed = false
     this.roomCode = Math.random().toString(36).slice(2, 8).toUpperCase().padEnd(6, '0')
@@ -56,6 +79,8 @@ export class MultiplayerManager {
   }
 
   async joinRoom(code, player) {
+    assertSecureOrigin()
+    if (!/^[a-z0-9]{6}$/i.test(code)) throw new Error('Enter a valid six-character room code.')
     await this.close()
     this.closed = false
     this.roomCode = code.toUpperCase()
@@ -74,28 +99,40 @@ export class MultiplayerManager {
 
   waitForOpen(peer) {
     return new Promise((resolve, reject) => {
-      const timeout = window.setTimeout(() => reject(new Error('PeerJS connection timed out. Check your internet connection.')), 12000)
+      if (peer.open) {
+        resolve()
+        return
+      }
+      const timeout = window.setTimeout(() => reject(new Error(
+        'Could not reach the PeerJS signaling service. Check your internet connection and try again.',
+      )), 15000)
       peer.once('open', () => {
         window.clearTimeout(timeout)
         resolve()
       })
       peer.once('error', (error) => {
         window.clearTimeout(timeout)
-        reject(error)
+        reject(new Error(peerErrorMessage(error, 'Could not connect to the PeerJS signaling service.')))
       })
     })
   }
 
   waitForConnection(connection) {
     return new Promise((resolve, reject) => {
-      const timeout = window.setTimeout(() => reject(new Error('Could not connect to that room. Check the code and try again.')), 12000)
+      if (connection.open) {
+        resolve()
+        return
+      }
+      const timeout = window.setTimeout(() => reject(new Error(
+        'The room did not respond. Check the code, make sure the host stays online, and allow WebRTC on both networks.',
+      )), 20000)
       connection.once('open', () => {
         window.clearTimeout(timeout)
         resolve()
       })
       connection.once('error', (error) => {
         window.clearTimeout(timeout)
-        reject(error)
+        reject(new Error(peerErrorMessage(error, 'Could not connect to that room. Check the code and try again.')))
       })
     })
   }
