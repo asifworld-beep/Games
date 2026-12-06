@@ -89,8 +89,7 @@ export function unlockSpeech() {
 
 export function selectChantVoice(voices, language, role, preference = 'auto') {
   if (!voices.length) {
-    console.warn('No voices available at all')
-    return null
+    return undefined
   }
   const locale = CHANTS[language]?.[0] ?? (language?.includes('-') ? language : CHANTS.en[0])
   const base = locale.split('-')[0].toLowerCase()
@@ -107,20 +106,7 @@ export function selectChantVoice(voices, language, role, preference = 'auto') {
     const choices = candidates.length ? candidates : matching
     return choices.find((voice) => voice.lang.toLowerCase() === locale.toLowerCase()) ?? choices[0]
   }
-
-  console.warn(`No voices found for language ${language} (locale: ${locale}). Available languages:`, voices.map(v => v.lang).join(', '))
-  
-  // Fallback strategies
-  // Try English
-  const enVoices = voices.filter((v) => v.lang.toLowerCase().startsWith('en'))
-  if (enVoices.length) {
-    console.log(`Using English voice as fallback for ${language}`)
-    return enVoices[0]
-  }
-  
-  // Use any available voice
-  console.log(`Using first available voice: ${voices[0].lang}`)
-  return voices[0]
+  return undefined
 }
 
 export function prepareSpeechText(text) {
@@ -133,11 +119,7 @@ export function speakChant(language, volume, onError) {
     console.warn('Speech synthesis not available')
     return false
   }
-  const voices = synthesis.getVoices()
-  if (!voices.length) {
-    console.warn('No voices loaded yet')
-    return false
-  }
+  const voices = availableVoices(synthesis)
   const voice = selectChantVoice(voices, language)
   if (!voice) {
     console.warn(`No voice found for language: ${language}`)
@@ -149,7 +131,7 @@ export function speakChant(language, volume, onError) {
   utterance.lang = locale
   utterance.pitch = 1.05
   utterance.rate = 0.95
-  utterance.volume = Math.max(0.5, Math.min(1, volume))
+  utterance.volume = Math.max(0, Math.min(1, volume))
   utterance.onerror = (event) => {
     console.error('Speech synthesis error:', event.error)
     if (event.error !== 'canceled' && event.error !== 'interrupted') onError(event.error)
@@ -177,21 +159,14 @@ export function speakPhase(text, language, volume, onError, role, preference = '
     return null
   }
   const voices = availableVoices(synthesis)
-  if (!voices.length) {
-    console.warn('No voices loaded')
-    return null
-  }
   const voice = selectChantVoice(voices, language, role, preference)
-  if (!voice) {
-    console.warn(`No voice found for language: ${language}, role: ${role}`)
-    return null
-  }
+  const locale = CHANTS[language]?.[0] ?? (language?.includes('-') ? language : CHANTS.en[0])
   const utterance = new window.SpeechSynthesisUtterance(prepareSpeechText(text))
-  utterance.voice = voice
-  utterance.lang = voice.lang
+  if (voice) utterance.voice = voice
+  utterance.lang = locale
   utterance.pitch = role === 'rani' ? 1.32 : role === 'raja' ? 0.85 : role === 'sipahi' ? 0.95 : 1.05
   utterance.rate = role === 'rani' ? 0.95 : role === 'raja' ? 0.92 : role === 'sipahi' ? 1 : 0.95
-  utterance.volume = Math.max(0.6, Math.min(1, volume * 1.2))
+  utterance.volume = Math.max(0.6, Math.min(1, volume * 1.4))
   let cancel
   const done = new Promise((resolve) => {
     let finished = false
@@ -201,7 +176,7 @@ export function speakPhase(text, language, volume, onError, role, preference = '
       finished = true
       clearTimeout(timer)
       if (pendingSpeech?.cancel === cancel) pendingSpeech = null
-      if (error === 'speech-start-timeout' || error === 'speech-timeout') synthesis.cancel()
+      if (error === 'speech-start-timeout' || error === 'speech-timeout') synthesis.cancel?.()
       if (error) onError(error)
       resolve()
     }
