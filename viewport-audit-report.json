@@ -2,35 +2,8 @@
   {
     "viewport": "iPhone SE",
     "dimensions": "375x667",
-    "elementCount": 128,
+    "elementCount": 111,
     "issues": [
-      {
-        "type": "OVERFLOW",
-        "severity": "HIGH",
-        "message": "Horizontal overflow detected: content extends to 504px (viewport: 375px)",
-        "elements": [
-          {
-            "tag": "div",
-            "id": "",
-            "right": 504
-          },
-          {
-            "tag": "div",
-            "id": "",
-            "right": 465
-          },
-          {
-            "tag": "span",
-            "id": "",
-            "right": 387
-          },
-          {
-            "tag": "span",
-            "id": "",
-            "right": 387
-          }
-        ]
-      },
       {
         "type": "TOUCH_TARGET",
         "severity": "LOW",
@@ -91,12 +64,12 @@
           "id": "hero-nickname-btn-label",
           "className": "",
           "text": "Nickname",
-          "x": 47,
-          "y": 255,
+          "x": 45,
+          "y": 253,
           "width": 49,
           "height": 15,
-          "right": 96,
-          "bottom": 270
+          "right": 94,
+          "bottom": 268
         }
       },
       {
@@ -108,12 +81,12 @@
           "id": "btn-toggle-weather-popover",
           "className": "bg-slate-950/70 hover:bg-slate-900/90 backdrop-blur-xl text-white text-xs font-bold px-3 py-1.5 roun",
           "text": "\n                🌦️\n                Weather\n     ",
-          "x": 164,
-          "y": 608,
+          "x": 166,
+          "y": 606,
           "width": 50,
           "height": 36,
-          "right": 214,
-          "bottom": 644
+          "right": 216,
+          "bottom": 642
         }
       },
       {
@@ -125,12 +98,12 @@
           "id": "btn-toggle-tools-popover",
           "className": "bg-emerald-600/85 hover:bg-emerald-500 backdrop-blur-xl text-white text-xs font-bold px-3 py-1.5 rou",
           "text": "\n                🛠️\n                Tools & Seed\n",
-          "x": 220,
-          "y": 608,
+          "x": 222,
+          "y": 606,
           "width": 50,
           "height": 36,
-          "right": 270,
-          "bottom": 644
+          "right": 272,
+          "bottom": 642
         }
       },
       {
@@ -142,12 +115,12 @@
           "id": "btn-toggle-clouds",
           "className": "px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center space-x-1 bg-gradient-to-r from-purple-",
           "text": "\n                ☁️\n                Pop Stress Clo",
-          "x": 276,
-          "y": 608,
+          "x": 278,
+          "y": 606,
           "width": 41,
           "height": 36,
-          "right": 317,
-          "bottom": 644
+          "right": 319,
+          "bottom": 642
         }
       },
       {
@@ -159,41 +132,24 @@
           "id": "btn-open-soundscape",
           "className": "p-1.5 px-2.5 rounded-xl text-xs bg-slate-950/70 hover:bg-slate-900/90 text-white border border-white",
           "text": "\n                🎧\n                Audio Studio\n ",
-          "x": 323,
-          "y": 608,
+          "x": 325,
+          "y": 606,
           "width": 41,
           "height": 36,
-          "right": 364,
-          "bottom": 644
+          "right": 366,
+          "bottom": 642
         }
       }
     ],
-    "hasOverflow": true,
+    "hasOverflow": false,
     "hasOverlaps": false,
     "hasSmallTargets": true
   },
   {
     "viewport": "iPhone 12",
     "dimensions": "390x844",
-    "elementCount": 128,
+    "elementCount": 111,
     "issues": [
-      {
-        "type": "OVERFLOW",
-        "severity": "HIGH",
-        "message": "Horizontal overflow detected: content extends to 594px (viewport: 390px)",
-        "elements": [
-          {
-            "tag": "div",
-            "id": "",
-            "right": 594
-          },
-          {
-            "tag": "div",
-            "id": "",
-            "right": 515
-          }
-        ]
-      },
       {
         "type": "TOUCH_TARGET",
         "severity": "LOW",
@@ -254,12 +210,12 @@
           "id": "hero-nickname-btn-label",
           "className": "",
           "text": "Nickname",
-          "x": 245,
-          "y": 205,
+          "x": 45,
+          "y": 253,
           "width": 49,
           "height": 15,
-          "right": 293,
-          "bottom": 220
+          "right": 94,
+          "bottom": 268
         }
       },
       {
@@ -271,12 +227,12 @@
           "id": "btn-toggle-weather-popover",
           "className": "bg-slate-950/70 hover:bg-slate-900/90 backdrop-blur-xl text-white text-xs font-bold px-3 py-1.5 roun",
           "text": "\n                🌦️\n                Weather\n     ",
-          "x": 179,
-          "y": 574,
+          "x": 181,
+          "y": 622,
           "width": 50,
           "height": 36,
-          "right": 229,
-          "bottom": 610
+          "right": 231,
+          "bottom": 658
         }
       },
       {
@@ -288,12 +244,12 @@
           "id": "btn-toggle-tools-popover",
           "className": "bg-emerald-600/85 hover:bg-emerald-500 backdrop-blur-xl text-white text-xs font-bold px-3 py-1.5 rou",
           "text": "\n                🛠️\n                Tools & Seed\n",
-          "x": 235,
-          "y": 574,
+          "x": 237,
+          "y": 622,
           "width": 50,
           "height": 36,
-          "right": 285,
-          "bottom": 610
+          "right": 287,
+          "bottom": 658
         }
       },
       {
@@ -305,12 +261,12 @@
           "id": "btn-toggle-clouds",
           "className": "px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center space-x-1 bg-gradient-to-r from-purple-",
           "text": "\n                ☁️\n                Pop Stress Clo",
-          "x": 291,
-          "y": 574,
+          "x": 293,
+          "y": 622,
           "width": 41,
           "height": 36,
-          "right": 332,
-          "bottom": 610
+          "right": 334,
+          "bottom": 658
         }
       },
       {
@@ -322,41 +278,24 @@
           "id": "btn-open-soundscape",
           "className": "p-1.5 px-2.5 rounded-xl text-xs bg-slate-950/70 hover:bg-slate-900/90 text-white border border-white",
           "text": "\n                🎧\n                Audio Studio\n ",
-          "x": 338,
-          "y": 574,
+          "x": 340,
+          "y": 622,
           "width": 41,
           "height": 36,
-          "right": 379,
-          "bottom": 610
+          "right": 381,
+          "bottom": 658
         }
       }
     ],
-    "hasOverflow": true,
+    "hasOverflow": false,
     "hasOverlaps": false,
     "hasSmallTargets": true
   },
   {
     "viewport": "iPhone 14 Pro Max",
     "dimensions": "430x932",
-    "elementCount": 128,
+    "elementCount": 111,
     "issues": [
-      {
-        "type": "OVERFLOW",
-        "severity": "HIGH",
-        "message": "Horizontal overflow detected: content extends to 655px (viewport: 430px)",
-        "elements": [
-          {
-            "tag": "div",
-            "id": "",
-            "right": 655
-          },
-          {
-            "tag": "div",
-            "id": "",
-            "right": 568
-          }
-        ]
-      },
       {
         "type": "TOUCH_TARGET",
         "severity": "LOW",
@@ -417,12 +356,12 @@
           "id": "hero-nickname-btn-label",
           "className": "",
           "text": "Nickname",
-          "x": 245,
-          "y": 205,
+          "x": 257,
+          "y": 203,
           "width": 49,
           "height": 15,
-          "right": 293,
-          "bottom": 220
+          "right": 306,
+          "bottom": 218
         }
       },
       {
@@ -434,12 +373,12 @@
           "id": "btn-toggle-weather-popover",
           "className": "bg-slate-950/70 hover:bg-slate-900/90 backdrop-blur-xl text-white text-xs font-bold px-3 py-1.5 roun",
           "text": "\n                🌦️\n                Weather\n     ",
-          "x": 219,
-          "y": 501,
+          "x": 221,
+          "y": 499,
           "width": 50,
           "height": 36,
-          "right": 269,
-          "bottom": 537
+          "right": 271,
+          "bottom": 535
         }
       },
       {
@@ -451,12 +390,12 @@
           "id": "btn-toggle-tools-popover",
           "className": "bg-emerald-600/85 hover:bg-emerald-500 backdrop-blur-xl text-white text-xs font-bold px-3 py-1.5 rou",
           "text": "\n                🛠️\n                Tools & Seed\n",
-          "x": 275,
-          "y": 501,
+          "x": 277,
+          "y": 499,
           "width": 50,
           "height": 36,
-          "right": 325,
-          "bottom": 537
+          "right": 327,
+          "bottom": 535
         }
       },
       {
@@ -468,12 +407,12 @@
           "id": "btn-toggle-clouds",
           "className": "px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center space-x-1 bg-gradient-to-r from-purple-",
           "text": "\n                ☁️\n                Pop Stress Clo",
-          "x": 331,
-          "y": 501,
+          "x": 333,
+          "y": 499,
           "width": 41,
           "height": 36,
-          "right": 372,
-          "bottom": 537
+          "right": 374,
+          "bottom": 535
         }
       },
       {
@@ -485,41 +424,24 @@
           "id": "btn-open-soundscape",
           "className": "p-1.5 px-2.5 rounded-xl text-xs bg-slate-950/70 hover:bg-slate-900/90 text-white border border-white",
           "text": "\n                🎧\n                Audio Studio\n ",
-          "x": 378,
-          "y": 501,
+          "x": 380,
+          "y": 499,
           "width": 41,
           "height": 36,
-          "right": 419,
-          "bottom": 537
+          "right": 421,
+          "bottom": 535
         }
       }
     ],
-    "hasOverflow": true,
+    "hasOverflow": false,
     "hasOverlaps": false,
     "hasSmallTargets": true
   },
   {
     "viewport": "iPad Mini",
     "dimensions": "768x1024",
-    "elementCount": 174,
+    "elementCount": 143,
     "issues": [
-      {
-        "type": "OVERFLOW",
-        "severity": "HIGH",
-        "message": "Horizontal overflow detected: content extends to 880px (viewport: 768px)",
-        "elements": [
-          {
-            "tag": "div",
-            "id": "",
-            "right": 873
-          },
-          {
-            "tag": "div",
-            "id": "",
-            "right": 880
-          }
-        ]
-      },
       {
         "type": "TOUCH_TARGET",
         "severity": "LOW",
@@ -529,11 +451,11 @@
           "id": "hero-nickname-btn-label",
           "className": "",
           "text": "Nickname",
-          "x": 277,
+          "x": 291,
           "y": 293,
           "width": 49,
           "height": 15,
-          "right": 325,
+          "right": 340,
           "bottom": 308
         }
       },
@@ -555,32 +477,15 @@
         }
       }
     ],
-    "hasOverflow": true,
+    "hasOverflow": false,
     "hasOverlaps": false,
     "hasSmallTargets": true
   },
   {
     "viewport": "iPad Pro",
     "dimensions": "1024x1366",
-    "elementCount": 175,
+    "elementCount": 144,
     "issues": [
-      {
-        "type": "OVERFLOW",
-        "severity": "HIGH",
-        "message": "Horizontal overflow detected: content extends to 1174px (viewport: 1024px)",
-        "elements": [
-          {
-            "tag": "div",
-            "id": "",
-            "right": 1165
-          },
-          {
-            "tag": "div",
-            "id": "",
-            "right": 1174
-          }
-        ]
-      },
       {
         "type": "TOUCH_TARGET",
         "severity": "LOW",
@@ -589,7 +494,7 @@
           "tag": "button",
           "id": "btn-atmosphere",
           "className": "hidden md:flex w-7 h-7 md:w-8 md:h-8 rounded-lg md:rounded-xl text-slate-700 dark:text-slate-200 bg-",
-          "text": "\n            🌙\n          ",
+          "text": "\n            🌅\n          ",
           "x": 351,
           "y": 151,
           "width": 32,
@@ -607,12 +512,12 @@
           "id": "hero-nickname-btn-label",
           "className": "",
           "text": "Nickname",
-          "x": 281,
-          "y": 293,
+          "x": 83,
+          "y": 343,
           "width": 49,
           "height": 15,
-          "right": 329,
-          "bottom": 308
+          "right": 132,
+          "bottom": 358
         }
       },
       {
@@ -625,11 +530,11 @@
           "className": "px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-gradient-to-r from-amber-400 to-pink-500 text-s",
           "text": "\n                  Save Name\n                ",
           "x": 231,
-          "y": 441,
+          "y": 491,
           "width": 80,
           "height": 25,
           "right": 311,
-          "bottom": 466
+          "bottom": 516
         }
       },
       {
@@ -642,11 +547,11 @@
           "className": "ky-mode-pill px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-white/15 text-white border border-",
           "text": "🧒 Kids",
           "x": 264,
-          "y": 482,
+          "y": 532,
           "width": 54,
           "height": 21,
           "right": 318,
-          "bottom": 503
+          "bottom": 553
         }
       },
       {
@@ -659,11 +564,11 @@
           "className": "ky-mode-pill active px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-white/15 text-white border ",
           "text": "⚡ Youth",
           "x": 321,
-          "y": 481,
+          "y": 531,
           "width": 63,
           "height": 22,
           "right": 385,
-          "bottom": 503
+          "bottom": 553
         }
       },
       {
@@ -676,11 +581,11 @@
           "className": "tod-switch-btn active px-1.5 py-0.5 rounded-lg border border-transparent transition-all",
           "text": "🕒",
           "x": 69,
-          "y": 527,
+          "y": 577,
           "width": 27,
           "height": 21,
           "right": 96,
-          "bottom": 548
+          "bottom": 598
         }
       },
       {
@@ -693,11 +598,11 @@
           "className": "tod-switch-btn px-1.5 py-0.5 rounded-lg border border-transparent transition-all",
           "text": "🌅",
           "x": 98,
-          "y": 527,
+          "y": 577,
           "width": 27,
           "height": 21,
           "right": 125,
-          "bottom": 548
+          "bottom": 598
         }
       },
       {
@@ -710,11 +615,11 @@
           "className": "tod-switch-btn px-1.5 py-0.5 rounded-lg border border-transparent transition-all",
           "text": "☀️",
           "x": 127,
-          "y": 527,
+          "y": 577,
           "width": 27,
           "height": 21,
           "right": 154,
-          "bottom": 548
+          "bottom": 598
         }
       },
       {
@@ -727,11 +632,11 @@
           "className": "tod-switch-btn px-1.5 py-0.5 rounded-lg border border-transparent transition-all",
           "text": "🌇",
           "x": 156,
-          "y": 527,
+          "y": 577,
           "width": 27,
           "height": 21,
           "right": 183,
-          "bottom": 548
+          "bottom": 598
         }
       },
       {
@@ -744,11 +649,11 @@
           "className": "tod-switch-btn px-1.5 py-0.5 rounded-lg border border-transparent transition-all",
           "text": "🌙",
           "x": 185,
-          "y": 527,
+          "y": 577,
           "width": 27,
           "height": 21,
           "right": 212,
-          "bottom": 548
+          "bottom": 598
         }
       },
       {
@@ -761,11 +666,11 @@
           "className": "flex items-center space-x-1.5 bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 h",
           "text": "🌸Plant Thought",
           "x": 265,
-          "y": 523,
+          "y": 573,
           "width": 126,
           "height": 28,
           "right": 391,
-          "bottom": 551
+          "bottom": 601
         }
       },
       {
@@ -803,7 +708,7 @@
         }
       }
     ],
-    "hasOverflow": true,
+    "hasOverflow": false,
     "hasOverlaps": false,
     "hasSmallTargets": true
   },
@@ -820,7 +725,7 @@
           "tag": "button",
           "id": "btn-atmosphere",
           "className": "hidden md:flex w-7 h-7 md:w-8 md:h-8 rounded-lg md:rounded-xl text-slate-700 dark:text-slate-200 bg-",
-          "text": "\n            🌙\n          ",
+          "text": "\n            🌅\n          ",
           "x": 351,
           "y": 99,
           "width": 32,
@@ -838,11 +743,11 @@
           "id": "hero-nickname-btn-label",
           "className": "",
           "text": "Nickname",
-          "x": 273,
+          "x": 287,
           "y": 233,
           "width": 49,
           "height": 15,
-          "right": 321,
+          "right": 336,
           "bottom": 248
         }
       },
@@ -1051,7 +956,7 @@
           "tag": "button",
           "id": "btn-atmosphere",
           "className": "hidden md:flex w-7 h-7 md:w-8 md:h-8 rounded-lg md:rounded-xl text-slate-700 dark:text-slate-200 bg-",
-          "text": "\n            🌙\n          ",
+          "text": "\n            🌅\n          ",
           "x": 670,
           "y": 99,
           "width": 32,
@@ -1069,11 +974,11 @@
           "id": "hero-nickname-btn-label",
           "className": "",
           "text": "Nickname",
-          "x": 513,
+          "x": 527,
           "y": 233,
           "width": 49,
           "height": 15,
-          "right": 561,
+          "right": 576,
           "bottom": 248
         }
       },
@@ -1103,7 +1008,7 @@
           "id": "",
           "className": "ky-mode-pill px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-white/15 text-white border border-",
           "text": "🧒 Kids",
-          "x": 526,
+          "x": 525,
           "y": 422,
           "width": 54,
           "height": 21,
